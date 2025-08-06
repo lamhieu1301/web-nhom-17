@@ -1,0 +1,282 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thanh toán thất bại - DienThoaiStore</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        .payment-fail-container {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+        }
+
+        .fail-card {
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+        }
+
+        .fail-icon {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 30px;
+            animation: bounceIn 1s ease-out;
+        }
+        @@keyframes bounceIn {
+            0%
+
+        {
+            transform: scale(0);
+            opacity: 0;
+        }
+
+        50% {
+            transform: scale(1.1);
+        }
+
+        100% {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        }
+
+        .btn-custom {
+            border-radius: 25px;
+            padding: 12px 30px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-danger-custom {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            border: none;
+            color: white;
+        }
+
+            .btn-danger-custom:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 10px 20px rgba(255, 107, 107, 0.3);
+            }
+
+        .btn-outline-custom {
+            border: 2px solid #ff6b6b;
+            color: #ff6b6b;
+            background: transparent;
+        }
+
+            .btn-outline-custom:hover {
+                background: #ff6b6b;
+                color: white;
+                transform: translateY(-2px);
+            }
+
+        .error-info {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .error-codes {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="payment-fail-container d-flex align-items-center justify-content-center">
+        <div class="container">
+            <div class="row justify-content-center">
+                <div class="col-md-6 col-lg-5">
+                    <div class="fail-card p-5 text-center">
+                        <!-- Icon thất bại -->
+                        <div class="fail-icon">
+                            <i class="bi bi-x-lg text-white" style="font-size: 50px;"></i>
+                        </div>
+
+                        <!-- Tiêu đề -->
+                        <h1 class="text-danger fw-bold mb-3">Thanh toán thất bại!</h1>
+                        <p class="text-muted mb-4">Rất tiếc, giao dịch của bạn không thành công. Vui lòng kiểm tra lại thông tin và thử lại.</p>
+
+                        <!-- Thông tin lỗi -->
+                        <div class="error-info">
+                            <div class="row">
+                                <div class="col-6 text-start">
+                                    <strong>Mã đơn hàng:</strong>
+                                </div>
+                                <div class="col-6 text-end">
+                                    <span id="orderId" class="text-primary fw-bold">---</span>
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-6 text-start">
+                                    <strong>Mã lỗi:</strong>
+                                </div>
+                                <div class="col-6 text-end">
+                                    <span id="errorCode" class="text-danger fw-bold">---</span>
+                                </div>
+                            </div>
+                            <div class="row mt-2">
+                                <div class="col-6 text-start">
+                                    <strong>Thời gian:</strong>
+                                </div>
+                                <div class="col-6 text-end">
+                                    <span id="currentTime">---</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Thông tin chi tiết lỗi -->
+                        <div id="errorDetails" class="error-codes">
+                            <h6 class="mb-2"><i class="bi bi-info-circle me-2"></i>Chi tiết lỗi:</h6>
+                            <p id="errorMessage" class="mb-0 small">Đang xác định nguyên nhân...</p>
+                        </div>
+
+                        <!-- Buttons -->
+                        <div class="d-grid gap-3 mt-4">
+                            <button onclick="retryPayment()" class="btn btn-danger-custom btn-custom">
+                                <i class="bi bi-arrow-clockwise me-2"></i>Thử lại thanh toán
+                            </button>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <button onclick="goToCart()" class="btn btn-outline-custom btn-custom w-100">
+                                        <i class="bi bi-cart me-2"></i>Giỏ hàng
+                                    </button>
+                                </div>
+                                <div class="col-6">
+                                    <button onclick="goHome()" class="btn btn-outline-custom btn-custom w-100">
+                                        <i class="bi bi-house me-2"></i>Trang chủ
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Hướng dẫn giải quyết -->
+                        <div class="mt-4 pt-4 border-top">
+                            <h6 class="text-start mb-3">Các bước giải quyết:</h6>
+                            <ul class="list-unstyled text-start small">
+                                <li class="mb-2"><i class="bi bi-check-circle text-success me-2"></i>Kiểm tra số dư tài khoản</li>
+                                <li class="mb-2"><i class="bi bi-check-circle text-success me-2"></i>Xác nhận thông tin thẻ chính xác</li>
+                                <li class="mb-2"><i class="bi bi-check-circle text-success me-2"></i>Kiểm tra kết nối internet</li>
+                                <li class="mb-2"><i class="bi bi-check-circle text-success me-2"></i>Thử lại sau vài phút</li>
+                            </ul>
+                        </div>
+
+                        <!-- Thông tin hỗ trợ -->
+                        <div class="mt-4 pt-4 border-top">
+                            <p class="small text-muted mb-2">Cần hỗ trợ? Liên hệ với chúng tôi:</p>
+                            <div class="d-flex justify-content-center gap-3">
+                                <a href="tel:1900123456" class="text-decoration-none">
+                                    <i class="bi bi-telephone-fill text-danger"></i>
+                                    <span class="ms-1">1900.123.456</span>
+                                </a>
+                                <a href="mailto:support@dienthoaistore.com" class="text-decoration-none">
+                                    <i class="bi bi-envelope-fill text-danger"></i>
+                                    <span class="ms-1">Hỗ trợ</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Lấy thông tin từ URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const orderId = urlParams.get('orderId');
+        const errorCode = urlParams.get('errorCode');
+
+        // Hiển thị thông tin
+        if (orderId) {
+            document.getElementById('orderId').textContent = `#${orderId}`;
+        }
+
+        if (errorCode) {
+            document.getElementById('errorCode').textContent = errorCode;
+            document.getElementById('errorMessage').textContent = getErrorMessage(errorCode);
+        }
+
+        // Hiển thị thời gian hiện tại
+        const now = new Date();
+        document.getElementById('currentTime').textContent = now.toLocaleString('vi-VN');
+
+        // Hàm lấy thông báo lỗi dựa trên mã lỗi VNPay
+        function getErrorMessage(code) {
+            const errorMessages = {
+                '00': 'Giao dịch thành công',
+                '07': 'Trừ tiền thành công. Giao dịch bị nghi ngờ (liên quan tới lừa đảo, giao dịch bất thường).',
+                '09': 'Giao dịch không thành công do: Thẻ/Tài khoản của khách hàng chưa đăng ký dịch vụ InternetBanking tại ngân hàng.',
+                '10': 'Giao dịch không thành công do: Khách hàng xác thực thông tin thẻ/tài khoản không đúng quá 3 lần',
+                '11': 'Giao dịch không thành công do: Đã hết hạn chờ thanh toán. Xin quý khách vui lòng thực hiện lại giao dịch.',
+                '12': 'Giao dịch không thành công do: Thẻ/Tài khoản của khách hàng bị khóa.',
+                '13': 'Giao dịch không thành công do Quý khách nhập sai mật khẩu xác thực giao dịch (OTP). Xin quý khách vui lòng thực hiện lại giao dịch.',
+                '24': 'Giao dịch không thành công do: Khách hàng hủy giao dịch',
+                '51': 'Giao dịch không thành công do: Tài khoản của quý khách không đủ số dư để thực hiện giao dịch.',
+                '65': 'Giao dịch không thành công do: Tài khoản của Quý khách đã vượt quá hạn mức giao dịch trong ngày.',
+                '75': 'Ngân hàng thanh toán đang bảo trì.',
+                '79': 'Giao dịch không thành công do: KH nhập sai mật khẩu thanh toán quá số lần quy định. Xin quý khách vui lòng thực hiện lại giao dịch',
+                '97': 'Chữ ký không hợp lệ',
+                '99': 'Các lỗi khác (lỗi còn lại, không có trong danh sách mã lỗi đã liệt kê)'
+            };
+
+            return errorMessages[code] || 'Lỗi không xác định. Vui lòng liên hệ bộ phận hỗ trợ.';
+        }
+
+        // Hàm thử lại thanh toán
+        function retryPayment() {
+            if (orderId) {
+                // Redirect về trang checkout với orderId để thanh toán lại
+                window.location.href = `/checkout?orderId=${orderId}`;
+            } else {
+                // Nếu không có orderId, về trang giỏ hàng
+                goToCart();
+            }
+        }
+
+        // Hàm đi đến giỏ hàng
+        function goToCart() {
+            window.location.href = '/cart.html';
+        }
+
+        // Hàm về trang chủ
+        function goHome() {
+            window.location.href = '/home.html';
+        }
+
+        // Highlight error code dựa trên mức độ nghiêm trọng
+        function highlightError(code) {
+            const errorElement = document.getElementById('errorCode');
+            const criticalErrors = ['12', '51', '65', '75']; // Các lỗi nghiêm trọng
+            const warningErrors = ['07', '09', '10', '13', '79']; // Các lỗi cảnh báo
+
+            if (criticalErrors.includes(code)) {
+                errorElement.className += ' bg-danger text-white px-2 py-1 rounded';
+            } else if (warningErrors.includes(code)) {
+                errorElement.className += ' bg-warning text-dark px-2 py-1 rounded';
+            }
+        }
+
+        // Gọi highlight error khi load trang
+        if (errorCode) {
+            highlightError(errorCode);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+﻿@model DienThoaiStore.Models.SupportQuestion
+
+@{
+    ViewData["Title"] = "Trả lời câu hỏi";
+}
+
+<h2>@ViewData["Title"]</h2>
+
+<div>
+    <p><strong>Câu hỏi:</strong> @Model.Content</p>
+    <p><strong>Ngày hỏi:</strong> @Model.CreatedAt.ToString("g")</p>
+</div>
+
+<form method="post" asp-action="Answer" asp-route-id="@Model.QuestionID">
+    <div class="mb-3">
+        <label for="answer" class="form-label">Trả lời:</label>
+        <textarea class="form-control" id="answer" name="answer" rows="5">@Model.Answer</textarea>
+    </div>
+    <button type="submit" class="btn btn-success">Gửi trả lời</button>
+    <a href="@Url.Action("Unanswered")" class="btn btn-secondary">Quay lại</a>
+</form>

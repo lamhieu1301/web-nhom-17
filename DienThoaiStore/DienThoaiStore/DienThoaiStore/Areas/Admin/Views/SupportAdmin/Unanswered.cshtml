@@ -1,0 +1,28 @@
+﻿@model List<DienThoaiStore.Models.SupportQuestion>
+@{
+    ViewData["Title"] = "Danh sách câu hỏi chưa trả lời";
+}
+
+<h2>@ViewData["Title"]</h2>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Câu hỏi</th>
+            <th>Ngày hỏi</th>
+            <th>Hành động</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var q in Model)
+        {
+            <tr>
+                <td>@q.Content</td>
+                <td>@q.CreatedAt.ToString("g")</td>
+                <td>
+                    <a class="btn btn-primary" href="@Url.Action("Answer", new { id = q.QuestionID })">Trả lời</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

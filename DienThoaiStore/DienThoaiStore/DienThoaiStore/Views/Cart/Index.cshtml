@@ -1,0 +1,177 @@
+﻿@{
+    ViewData["Title"] = "Giỏ Hàng";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Giỏ Hàng Của Bạn</h1>
+    </div>
+
+    <div id="cart-container">
+        <!-- Spinner -->
+        <div id="cart-spinner" class="text-center">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+        <!-- Nội dung giỏ hàng sẽ được render ở đây -->
+        <div id="cart-items-list"></div>
+    </div>
+
+    <!-- Phần tổng kết và nút thanh toán -->
+    <div id="cart-summary" class="row justify-content-end mt-4 d-none">
+        <div class="col-md-5">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h4 class="card-title">Tổng kết đơn hàng</h4>
+                    <hr>
+                    <div class="d-flex justify-content-between h5">
+                        <span>Tạm tính</span>
+                        <strong id="cart-total" class="text-danger">0 đ</strong>
+                    </div>
+                    <div class="d-grid mt-3">
+                        <a href="/Checkout/Index" class="btn btn-lg btn-success">Tiến hành thanh toán</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const token = localStorage.getItem('jwtToken');
+            const cartSpinner = document.getElementById('cart-spinner');
+            const cartItemsList = document.getElementById('cart-items-list');
+            const cartSummary = document.getElementById('cart-summary');
+            const cartTotalElement = document.getElementById('cart-total');
+
+            if (!token) {
+                cartSpinner.innerHTML = '<div class="alert alert-warning">Vui lòng <a href="/Account/Login" class="alert-link">đăng nhập</a> để xem giỏ hàng của bạn.</div>';
+                return;
+            }
+
+            async function apiCall(url, method, body = null) {
+                const headers = { 'Authorization': `Bearer ${token}` };
+                 if (body !== null && method !== 'GET') {
+                    headers['Content-Type'] = 'application/json';
+                }
+                const response = await fetch(url, { method, headers, body: (body !== null && method !== 'GET') ? JSON.stringify(body) : null });
+
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error("API Error Response:", errorText);
+                    throw new Error('Yêu cầu thất bại.');
+                }
+                if (response.status === 204) return null; // No Content
+                return response.json();
+            }
+
+            // --- HÀM RENDER ĐÚNG ---
+            function renderCart(items) {
+                cartSpinner.classList.add('d-none');
+                cartItemsList.innerHTML = '';
+
+                if (!items || items.length === 0) {
+                    cartItemsList.innerHTML = '<div class="alert alert-info">Giỏ hàng của bạn đang trống.</div>';
+                    cartSummary.classList.add('d-none');
+                    return;
+                }
+
+                cartSummary.classList.remove('d-none');
+                let subtotal = 0;
+                items.forEach(item => {
+                    // Tên thuộc tính ở đây khớp với JSON từ server
+                    subtotal += item.totalPrice;
+
+                    const itemHtml = `
+                        <div class="card mb-3 cart-item" data-variant-id="${item.variantID}">
+                            <div class="row g-0">
+                                <div class="col-md-2 d-flex align-items-center justify-content-center p-2">
+                                    <img src="${item.imageProduct || '/images/placeholder.png'}" class="img-fluid rounded-start" style="max-height: 120px;" alt="${item.productName}">
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card-body">
+                                        <h5 class="card-title">${item.productName}</h5>
+                                        <p class="card-text text-muted mb-1">${item.storage}, ${item.color}</p>
+                                        <p class="card-text"><strong>${item.price.toLocaleString('vi-VN')} đ</strong></p>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 d-flex flex-column justify-content-center align-items-end pe-3">
+                                    <div class="input-group" style="width: 130px;">
+                                        <button class="btn btn-outline-secondary btn-sm update-quantity-btn" data-change="-1">-</button>
+                                        <input type="number" class="form-control form-control-sm text-center quantity-input" value="${item.quantity}" min="1">
+                                        <button class="btn btn-outline-secondary btn-sm update-quantity-btn" data-change="1">+</button>
+                                    </div>
+                                    <a href="#" class="text-danger text-decoration-none mt-2 remove-item-btn">Xóa</a>
+                                </div>
+                            </div>
+                        </div>`;
+                    cartItemsList.insertAdjacentHTML('beforeend', itemHtml);
+                });
+
+                cartTotalElement.innerText = `${subtotal.toLocaleString('vi-VN')} đ`;
+                attachEventListeners();
+            }
+
+            // --- Hàm Gắn Sự Kiện ---
+            function attachEventListeners(){
+                 document.querySelectorAll('.update-quantity-btn').forEach(button => {
+                    button.addEventListener('click', function() {
+                        const cartItemDiv = this.closest('.cart-item');
+                        const variantId = cartItemDiv.dataset.variantId;
+                        const input = cartItemDiv.querySelector('.quantity-input');
+                        const change = parseInt(this.dataset.change);
+                        const newQuantity = parseInt(input.value) + change;
+                        if(newQuantity > 0) {
+                            updateQuantity(variantId, newQuantity);
+                        }
+                    });
+                });
+
+                document.querySelectorAll('.remove-item-btn').forEach(button => {
+                    button.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        const variantId = this.closest('.cart-item').dataset.variantId;
+                        if(confirm('Bạn có chắc muốn xóa sản phẩm này?')){
+                            removeItem(variantId);
+                        }
+                    });
+                });
+            }
+
+            // --- Các hàm gọi API (đã sửa lại cho đúng) ---
+            async function fetchCart() {
+                 try {
+                    const items = await apiCall('/api/CartAPI', 'GET');
+                    renderCart(items);
+                } catch (error) {
+                     cartSpinner.innerHTML = `<div class="alert alert-danger">${error.message}</div>`;
+                }
+            }
+
+            async function updateQuantity(variantId, quantity) {
+                 try {
+                    // Body cho PUT/POST phải là JSON stringified
+                    await apiCall(`/api/CartAPI/${variantId}`, 'PUT', quantity);
+                    fetchCart(); // Tải lại giỏ hàng sau khi cập nhật
+                } catch (error) {
+                    alert(`Lỗi cập nhật số lượng: ${error.message}`);
+                }
+            }
+
+            async function removeItem(variantId) {
+                 try {
+                    await apiCall(`/api/CartAPI/${variantId}`, 'DELETE');
+                    fetchCart(); // Tải lại giỏ hàng sau khi xóa
+                } catch (error) {
+                    alert(`Lỗi xóa sản phẩm: ${error.message}`);
+                }
+            }
+
+            // Bắt đầu tải giỏ hàng khi trang được mở
+            fetchCart();
+        });
+    </script>
+}

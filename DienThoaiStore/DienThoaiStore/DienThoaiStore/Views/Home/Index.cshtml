@@ -1,0 +1,182 @@
+﻿@{
+    ViewData["Title"] = "Trang Chủ";
+}
+
+<!-- === CSS ĐỂ CĂN CHỈNH KHUNG ẢNH SẢN PHẨM === -->
+<style>
+    /* --- CSS cho sản phẩm --- */
+    .product-card-image-wrapper {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        overflow: hidden;
+        background-color: #f8f9fa;
+        border-bottom: 1px solid #dee2e6;
+    }
+
+    .product-card-image {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        transition: transform 0.3s ease;
+    }
+
+    .product-card:hover .product-card-image {
+        transform: scale(1.05);
+    }
+
+    .product-card {
+        transition: box-shadow 0.3s ease, transform 0.3s ease;
+    }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+        }
+
+    /* --- CSS MỚI CHO BANNER --- */
+    .banner-item-wrapper {
+        position: relative;
+        width: 100%;
+        /* Tỷ lệ 2.5:1 thường dùng cho banner. Bạn có thể thay đổi số này */
+        aspect-ratio: 2.5 / 1;
+        overflow: hidden;
+        background-color: #e9ecef;
+        border-radius: 0.5rem;
+    }
+
+    .banner-image {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        /* Lấp đầy khung, chấp nhận bị cắt bớt */
+        object-fit: cover;
+    }
+</style>
+<!-- 1. Banner Quảng cáo -->
+<div class="container mb-4">
+    <div id="banner-carousel" class="carousel slide" data-bs-ride="carousel">
+        <div class="carousel-inner" id="banner-list">
+            <!-- Spinner cho banner -->
+            <div class="d-flex justify-content-center align-items-center" style="height: 300px;">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        </div>
+        <button class="carousel-control-prev" type="button" data-bs-target="#banner-carousel" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Previous</span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#banner-carousel" data-bs-slide="next">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+            <span class="visually-hidden">Next</span>
+        </button>
+    </div>
+</div>
+
+<!-- 2. Sản phẩm nổi bật -->
+<div class="container">
+    <h2 class="mb-3">Sản phẩm nổi bật</h2>
+    <div class="row" id="featured-product-list">
+        <!-- Spinner cho sản phẩm -->
+        <div class="col-12 text-center">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            function createProductCard(product) {
+                // Logic lấy giá đã được làm an toàn
+                const variants = product.productVariants || product.variants || [];
+                const price = variants.length > 0 ? variants[0].price : (product.startingPrice || 0);
+                const formattedPrice = price > 0 ? price.toLocaleString('vi-VN', { style: 'currency', currency: 'VND' }) : 'Liên hệ';
+                const detailUrl = `/Product/Detail/${product.productID}`;
+
+                return `
+                    <div class="col-6 col-md-4 col-lg-3 mb-4">
+                        <div class="card h-100 shadow-sm border-0 product-card">
+                            <a href="${detailUrl}" class="text-decoration-none">
+                                <div class="product-card-image-wrapper">
+                                    <img src="${product.imageProduct || '/images/placeholder.png'}" class="product-card-image" alt="${product.productName}">
+                                </div>
+                            </a>
+                            <div class="card-body d-flex flex-column text-center">
+                                <h5 class="card-title h6">
+                                    <a href="${detailUrl}" class="text-dark text-decoration-none">${product.productName}</a>
+                                </h5>
+                                <p class="card-text text-danger fw-bold mt-2 mb-3">${formattedPrice}</p>
+                                <a href="${detailUrl}" class="btn btn-primary mt-auto">Xem chi tiết</a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            async function fetchApi(url) {
+                try {
+                    const response = await fetch(url);
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    return await response.json();
+                } catch (error) {
+                    console.error(`Could not fetch ${url}:`, error);
+                    return [];
+                }
+            }
+
+            // --- Load Banners (Đã sửa lại tên thuộc tính cho khớp) ---
+            const bannerList = document.getElementById('banner-list');
+            fetchApi('/api/BannersAPI')
+                .then(banners => {
+                    bannerList.innerHTML = '';
+                    if(banners && banners.length > 0) {
+                                banners.forEach((banner, index) => {
+                                const bannerItem = `
+                                    <div class="carousel-item ${index === 0 ? 'active' : ''}">
+                                        <a href="${banner.redirectLink || '#'}">
+                                            <!-- Bọc thẻ <img> bằng div mới -->
+                                            <div class="banner-item-wrapper">
+                                                <img src="${banner.imageUrl}" class="banner-image" alt="${banner.title}">
+                                            </div>
+                                        </a>
+                                    </div>`;
+                                bannerList.innerHTML += bannerItem;
+                            });
+                    } else {
+                         bannerList.innerHTML = `
+                            <div class="carousel-item active">
+                               <img src="/images/banners/default-banner.jpg" class="d-block w-100 rounded" alt="Default Banner">
+                            </div>`;
+                    }
+                });
+
+            // --- Load Sản phẩm nổi bật (Đã sửa lại tên API) ---
+            const featuredList = document.getElementById('featured-product-list');
+            // Thay 'ProductsAPI' bằng tên đúng của API Controller sản phẩm của bạn nếu khác
+           fetchApi('/api/ProductsAPI/featured')
+                .then(products => {
+                    featuredList.innerHTML = '';
+                    if(products && products.length > 0) {
+                         products.forEach(product => {
+                            featuredList.innerHTML += createProductCard(product);
+                        });
+                    } else {
+                        featuredList.innerHTML = "<div class='col-12'><p class='alert alert-info'>Chưa có sản phẩm nào để hiển thị.</p></div>";
+                    }
+                });
+        });
+    </script>
+}

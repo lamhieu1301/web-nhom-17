@@ -1,0 +1,69 @@
+﻿@model DienThoaiStore.Models.Banner
+@{
+    ViewData["Title"] = "Chỉnh sửa Banner";
+}
+<h2>@ViewData["Title"]</h2>
+<form asp-action="Edit" method="post">
+    <input type="hidden" asp-for="BannerID" />
+    <div class="mb-3">
+        <label class="form-label">Tiêu đề</label>
+        <input asp-for="Title" class="form-control" />
+        <span asp-validation-for="Title" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Ảnh (chọn từ thư mục banners)</label>
+        <div class="input-group">
+            <input asp-for="ImageUrl" class="form-control" readonly id="ImageUrl" />
+            <button type="button" class="btn btn-outline-secondary" onclick="chooseImage()">Chọn ảnh</button>
+        </div>
+        <img id="preview" src="@Model.ImageUrl" style="max-height: 100px; margin-top: 5px;" onerror="this.style.display='none'" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Liên kết chuyển tới</label>
+        <input asp-for="RedirectLink" class="form-control" />
+    </div>
+    <button type="submit" class="btn btn-success">Lưu thay đổi</button>
+    <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+</form>
+
+<!-- Modal chọn ảnh -->
+<div class="modal fade" id="imageModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Chọn ảnh banner</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body d-flex flex-wrap gap-2" id="imageList"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const images = @Html.Raw(Json.Serialize(ViewBag.AvailableImages ?? new List<string>()));
+
+        function chooseImage() {
+            const modal = new bootstrap.Modal(document.getElementById("imageModal"));
+            const imageList = document.getElementById("imageList");
+            imageList.innerHTML = "";
+
+            images.forEach(filename => {
+                const fullPath = `/images/banners/${filename}`;
+                const img = document.createElement("img");
+                img.src = fullPath;
+                img.style = "height: 80px; cursor: pointer; border: 1px solid #ccc; padding: 2px;";
+                img.onclick = function () {
+                    document.getElementById("ImageUrl").value = fullPath;
+                    document.getElementById("preview").src = fullPath;
+                    document.getElementById("preview").style.display = "block";
+                    modal.hide();
+                };
+                imageList.appendChild(img);
+            });
+
+            modal.show();
+        }
+    </script>
+}

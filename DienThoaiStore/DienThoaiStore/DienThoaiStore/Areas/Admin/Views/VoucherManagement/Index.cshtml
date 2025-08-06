@@ -1,0 +1,57 @@
+﻿@{
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid mt-4">
+    <h2>Danh sách voucher</h2>
+    <a href="/Admin/VoucherManagement/Create" class="btn btn-success mb-2">Thêm mới</a>
+    <table class="table table-bordered" id="voucherTable">
+        <thead>
+            <tr>
+                <th>Mã</th>
+                <th>Chương trình</th>
+                <th>Loại</th>
+                <th>Giá trị</th>
+                <th>Số lượng</th>
+                <th>Thời gian</th>
+                <th>Hành động</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+@section Scripts {
+    <script>
+        const api = "/api/vouchers";
+        function loadVouchers() {
+            fetch(api)
+                .then(res => res.json())
+                .then(data => {
+                    const tbody = document.querySelector("#voucherTable tbody");
+                    tbody.innerHTML = "";
+                    data.forEach(v => {
+                        tbody.innerHTML += `
+                            <tr>
+                                <td>${v.code}</td>
+                                <td>${v.promotionName}</td>
+                                <td>${v.discountType}</td>
+                                <td>${v.discountValue}</td>
+                                <td>${v.quantity}</td>
+                                <td>${v.startDate?.split('T')[0]} - ${v.endDate?.split('T')[0]}</td>
+                                <td>
+                                    <a href="/Admin/VoucherManagement/Edit?id=${v.voucherID}" class="btn btn-sm btn-primary">Sửa</a>
+                                    <button onclick="deleteVoucher(${v.voucherID})" class="btn btn-sm btn-danger">Xoá</button>
+                                </td>
+                            </tr>`;
+                    });
+                });
+        }
+        function deleteVoucher(id) {
+            if (!confirm("Bạn chắc chắn xoá?")) return;
+            fetch(`${api}/${id}`, { method: "DELETE" })
+                .then(res => res.ok ? loadVouchers() : alert("Không xoá được"));
+        }
+        window.onload = loadVouchers;
+    </script>
+}

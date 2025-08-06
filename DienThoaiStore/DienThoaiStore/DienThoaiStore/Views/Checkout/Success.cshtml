@@ -1,0 +1,25 @@
+﻿@{
+    ViewData["Title"] = "Đặt hàng thành công";
+}
+
+<div class="container text-center my-5">
+    <div class="py-5">
+        <i class="bi bi-check-circle-fill text-success" style="font-size: 5rem;"></i>
+        <h1 class="display-5 mt-3">Đặt hàng thành công!</h1>
+
+        @if (ViewBag.GiftedVoucherCode != null)
+        {
+            <div class="alert alert-success">
+                🎁 Bạn vừa nhận được mã giảm giá: <strong>@ViewBag.GiftedVoucherCode</strong>
+            </div>
+        }
+
+        <p class="lead">@ViewBag.Message</p>
+        <p>Chúng tôi sẽ liên hệ với bạn để xác nhận đơn hàng trong thời gian sớm nhất.</p>
+        <hr>
+        <p>
+            Bạn có muốn tiếp tục mua sắm?
+        </p>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-lg">Về trang chủ</a>
+    </div>
+</div>

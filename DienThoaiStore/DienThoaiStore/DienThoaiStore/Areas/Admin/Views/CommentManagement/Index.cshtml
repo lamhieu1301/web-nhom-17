@@ -1,0 +1,42 @@
+﻿<h2>Quản lý bình luận</h2>
+
+<input type="text" id="searchInput" placeholder="Tìm bình luận..." />
+<button onclick="loadComments()">Tìm</button>
+
+<table border="1" cellpadding="8" id="commentTable">
+    <thead>
+        <tr>
+            <th>Sản phẩm</th>
+            <th>Người dùng</th>
+            <th>Bình luận</th>
+            <th>Đánh giá</th>
+            <th>Ngày</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<script>
+    async function loadComments() {
+        const keyword = document.getElementById("searchInput").value;
+        const response = await fetch(`/api/CommentsApi?search=${encodeURIComponent(keyword)}`);
+        const data = await response.json();
+
+        const tbody = document.querySelector("#commentTable tbody");
+        tbody.innerHTML = ""; // Clear table
+
+        data.forEach(comment => {
+            const row = `<tr>
+                <td>${comment.productName}</td>
+                <td>${comment.userName}</td>
+                <td>${comment.descriptionComment}</td>
+                <td>${comment.rating ?? ''}</td>
+                <td>${comment.date}</td>
+            </tr>`;
+            tbody.innerHTML += row;
+        });
+    }
+
+    // Load khi trang vào
+    window.onload = loadComments;
+</script>

@@ -1,0 +1,123 @@
+﻿<!-- File: Areas/Admin/Views/CategoryManagement/Index.cshtml -->
+@{
+    ViewData["Title"] = "Quản lý Danh mục";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Quản lý Danh mục</h1>
+    <button class="btn btn-primary" onclick="openModal()">Thêm danh mục mới</button>
+</div>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Tên danh mục</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody id="data-table-body"></tbody>
+</table>
+
+<!-- Bootstrap Modal -->
+<div class="modal fade" id="dataModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">Danh mục</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="dataForm">
+                    <input type="hidden" id="dataId">
+                    <div class="mb-3">
+                        <label for="dataName" class="form-label">Tên danh mục</label>
+                        <input type="text" class="form-control" id="dataName" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-primary" onclick="saveData()">Lưu</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const API_URL = '/api/Categories'; // <-- CHỈ CẦN THAY ĐỔI DÒNG NÀY CHO TRANG BRAND
+        const token = localStorage.getItem('jwtToken');
+        const tableBody = document.getElementById('data-table-body');
+        const modalElement = document.getElementById('dataModal');
+        const dataModal = new bootstrap.Modal(modalElement);
+        const form = document.getElementById('dataForm');
+        const dataId = document.getElementById('dataId');
+        const dataName = document.getElementById('dataName');
+        const modalTitle = document.getElementById('modalTitle');
+
+        document.addEventListener('DOMContentLoaded', loadData);
+
+        async function loadData() {
+            tableBody.innerHTML = '<tr><td colspan="3" class="text-center">Đang tải...</td></tr>';
+            const response = await fetch(API_URL, { headers: { 'Authorization': 'Bearer ' + token }});
+            const items = await response.json();
+            tableBody.innerHTML = '';
+            items.forEach(item => {
+                const id = item.categoryID; // <-- THAY ĐỔI
+                const name = item.categoryName; // <-- THAY ĐỔI
+                const row = `
+                    <tr>
+                        <td>${id}</td>
+                        <td>${name}</td>
+                        <td>
+                            <button class="btn btn-sm btn-info" onclick="openModal(${id}, '${name}')">Sửa</button>
+                            <button class="btn btn-sm btn-danger" onclick="deleteData(${id})">Xóa</button>
+                        </td>
+                    </tr>`;
+                tableBody.innerHTML += row;
+            });
+        }
+
+        function openModal(id = 0, name = '') {
+            form.reset();
+            dataId.value = id;
+            dataName.value = name;
+            modalTitle.innerText = id === 0 ? 'Thêm Danh mục mới' : 'Sửa Danh mục';
+            dataModal.show();
+        }
+
+        async function saveData() {
+            const id = parseInt(dataId.value);
+            const name = dataName.value;
+            const method = id === 0 ? 'POST' : 'PUT';
+            const url = id === 0 ? API_URL : `${API_URL}/${id}`;
+
+            const response = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ categoryName: name }) // <-- THAY ĐỔI
+            });
+
+            if (response.ok) {
+                dataModal.hide();
+                loadData();
+            } else {
+                alert('Thao tác thất bại');
+            }
+        }
+
+        async function deleteData(id) {
+            if (!confirm('Bạn có chắc muốn xóa?')) return;
+            const response = await fetch(`${API_URL}/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            if (response.ok) {
+                loadData();
+            } else {
+                 const error = await response.json();
+                alert('Xóa thất bại: ' + (error.message || error));
+            }
+        }
+    </script>
+}

@@ -1,0 +1,57 @@
+﻿@{
+    ViewData["Title"] = "Chỉnh sửa phương thức thanh toán";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<h2>Chỉnh sửa phương thức thanh toán</h2>
+
+<form id="editForm">
+    <input type="hidden" id="paymentID" />
+    <div class="form-group">
+        <label for="name">Tên phương thức</label>
+        <input type="text" id="name" class="form-control" required />
+    </div>
+    <button type="submit" class="btn btn-primary">Lưu</button>
+    <a href="/Admin/PaymentManagement" class="btn btn-secondary">Huỷ</a>
+</form>
+
+@section Scripts {
+    <script>
+        const params = new URLSearchParams(window.location.search);
+        const id = params.get("id");
+
+        function loadPayment() {
+            fetch("/api/PaymentsAPI/" + id)
+                .then(res => res.json())
+                .then(p => {
+                    document.getElementById("paymentID").value = p.paymentID;
+                    document.getElementById("name").value = p.paymentName;
+                });
+        }
+
+        document.getElementById("editForm").addEventListener("submit", function (e) {
+            e.preventDefault();
+            const payment = {
+                paymentID: parseInt(document.getElementById("paymentID").value),
+                paymentName: document.getElementById("name").value
+            };
+
+            fetch("/api/PaymentsAPI/" + payment.paymentID, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payment)
+            }).then(res => {
+                if (res.ok) {
+                    alert("Cập nhật thành công!");
+                    window.location.href = "/Admin/PaymentManagement";
+                } else {
+                    alert("Cập nhật thất bại.");
+                }
+            });
+        });
+
+        loadPayment();
+    </script>
+}

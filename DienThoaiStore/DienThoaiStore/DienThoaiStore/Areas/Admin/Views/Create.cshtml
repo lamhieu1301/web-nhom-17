@@ -1,0 +1,171 @@
+﻿@{
+    ViewData["Title"] = "Tạo Sản phẩm mới";
+}
+
+<h1 class="mb-4">Tạo Sản phẩm mới</h1>
+<hr />
+
+<div id="alert-container"></div>
+
+<form id="create-product-form">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label for="productName" class="form-label">Tên sản phẩm</label>
+                        <input type="text" id="productName" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Mô tả</label>
+                        <textarea id="description" class="form-control" rows="5"></textarea>
+                    </div>
+
+                    <!-- Khu vực Biến thể -->
+                    <h5 class="mt-4">Các phiên bản sản phẩm</h5>
+                    <div id="variants-container">
+                        <!-- JS sẽ render các form biến thể ở đây -->
+                    </div>
+                    <button type="button" id="add-variant-btn" class="btn btn-outline-secondary btn-sm mt-2">
+                        <i class="bi bi-plus-circle"></i> Thêm phiên bản
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm mb-3">
+                <div class="card-body">
+                    <h5 class="card-title">Tổ chức</h5>
+                    <div class="mb-3">
+                        <label for="category" class="form-label">Danh mục</label>
+                        <select id="category" class="form-select" required></select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="brand" class="form-label">Thương hiệu</label>
+                        <select id="brand" class="form-select" required></select>
+                    </div>
+                </div>
+            </div>
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Hình ảnh & Trạng thái</h5>
+                    <div class="mb-3">
+                        <label for="imageUrl" class="form-label">URL ảnh đại diện</label>
+                        <input type="text" id="imageUrl" class="form-control">
+                    </div>
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" id="isFeatured">
+                        <label class="form-check-label" for="isFeatured">Sản phẩm nổi bật</label>
+                    </div>
+                </div>
+            </div>
+            <div class="d-grid mt-3">
+                <button type="submit" class="btn btn-primary btn-lg">Lưu sản phẩm</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const token = localStorage.getItem('jwtToken');
+
+            // --- Hàm tải danh mục và thương hiệu ---
+            async function loadDropdowns() {
+                try {
+                    const [categories, brands] = await Promise.all([
+                        fetch('/api/categories').then(res => res.json()),
+                        fetch('/api/brands').then(res => res.json())
+                    ]);
+
+                    const categorySelect = document.getElementById('category');
+                    categories.forEach(c => categorySelect.innerHTML += `<option value="${c.categoryID}">${c.categoryName}</option>`);
+
+                    const brandSelect = document.getElementById('brand');
+                    brands.forEach(b => brandSelect.innerHTML += `<option value="${b.brandID}">${b.brandName}</option>`);
+
+                } catch(error) {
+                    showAlert('Không thể tải danh mục và thương hiệu!', 'danger');
+                }
+            }
+
+            // --- Hàm xử lý Biến thể (Variants) ---
+            const variantsContainer = document.getElementById('variants-container');
+
+            function addVariantRow(variant = {}) {
+                const variantId = Date.now(); // ID tạm để xóa
+                const variantHtml = `
+                    <div class="row gx-2 mb-2 variant-row" data-id="${variantId}">
+                        <div class="col"><input type="text" class="form-control form-control-sm color-input" placeholder="Màu sắc" value="${variant.color || ''}" required></div>
+                        <div class="col"><input type="text" class="form-control form-control-sm storage-input" placeholder="Dung lượng" value="${variant.storage || ''}" required></div>
+                        <div class="col"><input type="number" class="form-control form-control-sm price-input" placeholder="Giá" value="${variant.price || ''}" required></div>
+                        <div class="col"><input type="number" class="form-control form-control-sm stock-input" placeholder="Tồn kho" value="${variant.stock || ''}" required></div>
+                        <div class="col-auto"><button type="button" class="btn btn-danger btn-sm remove-variant-btn" data-target="${variantId}">×</button></div>
+                    </div>`;
+                variantsContainer.insertAdjacentHTML('beforeend', variantHtml);
+            }
+
+            document.getElementById('add-variant-btn').addEventListener('click', () => addVariantRow());
+            variantsContainer.addEventListener('click', function(e) {
+                if (e.target.classList.contains('remove-variant-btn')) {
+                    const targetId = e.target.dataset.target;
+                    document.querySelector(`.variant-row[data-id='${targetId}']`).remove();
+                }
+            });
+
+            // --- Hàm xử lý Submit Form ---
+            document.getElementById('create-product-form').addEventListener('submit', async function(e) {
+                e.preventDefault();
+
+                const variants = [];
+                document.querySelectorAll('.variant-row').forEach(row => {
+                    variants.push({
+                        color: row.querySelector('.color-input').value,
+                        storage: row.querySelector('.storage-input').value,
+                        price: parseFloat(row.querySelector('.price-input').value),
+                        stock: parseInt(row.querySelector('.stock-input').value)
+                    });
+                });
+
+                const productData = {
+                    productName: document.getElementById('productName').value,
+                    descriptionProduct: document.getElementById('description').value,
+                    imageProduct: document.getElementById('imageUrl').value,
+                    isFeatured: document.getElementById('isFeatured').checked,
+                    categoryID: parseInt(document.getElementById('category').value),
+                    brandID: parseInt(document.getElementById('brand').value),
+                    variants: variants
+                };
+
+                try {
+                    const response = await fetch('/api/productsapi', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                        body: JSON.stringify(productData)
+                    });
+
+                    if(!response.ok) {
+                        const error = await response.json();
+                        throw new Error(JSON.stringify(error.errors) || 'Lỗi từ server');
+                    }
+
+                    alert('Tạo sản phẩm thành công!');
+                    window.location.href = '/Admin/Products'; // Chuyển về trang danh sách
+
+                } catch (error) {
+                    showAlert(`Lỗi tạo sản phẩm: ${error.message}`, 'danger');
+                }
+            });
+
+            function showAlert(message, type = 'success') {
+                const alertContainer = document.getElementById('alert-container');
+                alertContainer.innerHTML = `<div class="alert alert-${type}" role="alert">${message}</div>`;
+            }
+
+            // --- Khởi tạo ---
+            loadDropdowns();
+            addVariantRow(); // Thêm sẵn 1 dòng biến thể
+        });
+    </script>
+}

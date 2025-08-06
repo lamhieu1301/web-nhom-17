@@ -1,0 +1,50 @@
+﻿<!-- File: Areas/Admin/Views/UserManagement/Index.cshtml -->
+@{
+    ViewData["Title"] = "Quản lý Người dùng";
+}
+<h1>Quản lý Người dùng</h1>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>UserID</th>
+            <th>Tên đăng nhập</th>
+            <th>Họ và Tên</th>
+            <th>Email</th>
+            <th>Vai trò</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody id="user-table-body"></tbody>
+</table>
+
+@section Scripts {
+    <script>
+        const tableBody = document.getElementById('user-table-body');
+        const token = localStorage.getItem('jwtToken');
+
+        document.addEventListener('DOMContentLoaded', loadUsers);
+
+        async function loadUsers() {
+            tableBody.innerHTML = '<tr><td colspan="6" class="text-center">Đang tải...</td></tr>';
+            const response = await fetch('/api/Users', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            const users = await response.json();
+            tableBody.innerHTML = '';
+            users.forEach(user => {
+                const row = `
+                    <tr>
+                        <td>${user.userID}</td>
+                        <td>${user.userName}</td>
+                        <td>${user.fullName}</td>
+                        <td>${user.email}</td>
+                        <td>${user.roleName}</td>
+                        <td><a href="/Admin/UserManagement/Edit/${user.userID}" class="btn btn-sm btn-info">Sửa vai trò</a></td>
+                    </tr>
+                `;
+                tableBody.innerHTML += row;
+            });
+        }
+    </script>
+}

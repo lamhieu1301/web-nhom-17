@@ -1,0 +1,41 @@
+﻿@{
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = "Thống kê đơn hàng";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<form method="get">
+    <label>Ngày bắt đầu:</label>
+    <input type="date" name="startDate" />
+    <label>Ngày kết thúc:</label>
+    <input type="date" name="endDate" />
+    <button type="submit" class="btn btn-primary">Lọc</button>
+</form>
+
+<table class="table table-bordered mt-3">
+    <thead>
+        <tr>
+            <th>Ngày</th>
+            <th>Tổng đơn hàng</th>
+            <th>Tổng tiền</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model != null)
+        {
+            foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.Date.ToString("dd/MM/yyyy")</td>
+                    <td>@item.TotalOrders</td>
+                    <td>@item.TotalAmount.ToString("N0") ₫</td>
+                </tr>
+            }
+        }
+        else
+        {
+            <tr><td colspan="3">Không có dữ liệu</td></tr>
+        }
+    </tbody>
+</table>

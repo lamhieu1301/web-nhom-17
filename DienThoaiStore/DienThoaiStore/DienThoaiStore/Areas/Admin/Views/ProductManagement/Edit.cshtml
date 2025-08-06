@@ -1,0 +1,224 @@
+﻿@{
+    ViewData["Title"] = "Chỉnh sửa sản phẩm";
+}
+
+<h2>Chỉnh sửa sản phẩm</h2>
+<div class="card shadow border-0 my-4">
+    <div class="card-header bg-secondary bg-gradient text-white py-3">
+        <h4 class="mb-0">Thông tin sản phẩm</h4>
+    </div>
+    <div class="card-body p-4">
+        <form id="edit-product-form">
+            <div class="border p-3">
+                <div id="error-message-container" class="alert alert-danger" style="display: none;"></div>
+
+                <div class="mb-3">
+                    <label for="productName" class="form-label">Tên sản phẩm</label>
+                    <input type="text" id="productName" class="form-control" required />
+                </div>
+
+                <div class="mb-3">
+                    <label for="descriptionProduct" class="form-label">Mô tả</label>
+                    <textarea id="descriptionProduct" class="form-control" rows="3"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label for="imageProduct" class="form-label">Ảnh đại diện</label>
+                    <div class="input-group">
+                        <input type="text" id="imageProduct" class="form-control" readonly />
+                        <button type="button" class="btn btn-outline-secondary" onclick="openImagePicker()">Chọn ảnh</button>
+                    </div>
+                    <div class="mt-2">
+                        <img id="previewImage" src="" alt="Xem trước ảnh" style="max-height: 150px; display: none;" />
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="categoryId" class="form-label">Loại sản phẩm</label>
+                        <select id="categoryId" class="form-select" asp-items="@ViewBag.Categories"></select>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="brandId" class="form-label">Thương hiệu</label>
+                        <select id="brandId" class="form-select" asp-items="@ViewBag.Brands"></select>
+                    </div>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="isFeatured" />
+                    <label class="form-check-label" for="isFeatured">Sản phẩm nổi bật</label>
+                </div>
+
+                <hr />
+                <h5>Phiên bản sản phẩm</h5>
+                <div id="variants-container" class="mb-3"></div>
+                <button type="button" class="btn btn-outline-success btn-sm" onclick="addVariant()">
+                    <i class="bi bi-plus-circle"></i> Thêm phiên bản
+                </button>
+
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+                    <a asp-action="Index" class="btn btn-outline-secondary">Quay lại danh sách</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal chọn ảnh -->
+<div class="modal fade" id="imagePickerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Chọn ảnh sản phẩm</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body d-flex flex-wrap gap-2" id="image-list"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const productId = @ViewBag.ProductId;
+        let variantIndex = 0;
+
+        function addVariant(variant = null) {
+            const container = document.getElementById('variants-container');
+            const idAttr = variant?.variantID ? `data-variant-id="${variant.variantID}"` : '';
+            const html = `
+            <div class="row align-items-end border p-2 mb-2" id="variant-${variantIndex}" ${idAttr}>
+                <div class="col-md-3">
+                    <label class="form-label">Màu sắc</label>
+                    <input type="text" class="form-control variant-color" value="${variant?.color || ''}" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Dung lượng</label>
+                    <input type="text" class="form-control variant-storage" value="${variant?.storage || ''}" required />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Giá</label>
+                    <input type="number" step="0.01" class="form-control variant-price" value="${variant?.price || ''}" required />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Tồn kho</label>
+                    <input type="number" class="form-control variant-stock" value="${variant?.stock || ''}" required />
+                </div>
+                <div class="col-md-1">
+                    <button type="button" class="btn btn-danger btn-sm" onclick="removeVariant(${variantIndex})">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>`;
+            container.insertAdjacentHTML('beforeend', html);
+            variantIndex++;
+        }
+
+        function removeVariant(index) {
+            document.getElementById(`variant-${index}`).remove();
+        }
+
+        async function loadProduct() {
+            const res = await fetch(`/api/ProductsAPI/${productId}`);
+            const product = await res.json();
+
+            document.getElementById('productName').value = product.productName;
+            document.getElementById('descriptionProduct').value = product.descriptionProduct;
+            document.getElementById('imageProduct').value = product.imageProduct;
+            document.getElementById('previewImage').src = product.imageProduct;
+            document.getElementById('previewImage').style.display = 'block';
+            document.getElementById('isFeatured').checked = product.isFeatured;
+            document.getElementById('categoryId').value = product.categoryID;
+            document.getElementById('brandId').value = product.brandID;
+
+            product.variants.forEach(addVariant);
+        }
+
+        document.addEventListener('DOMContentLoaded', loadProduct);
+
+        document.getElementById('edit-product-form').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const variants = [];
+            document.querySelectorAll('#variants-container .row').forEach(row => {
+                const variantId = row.getAttribute('data-variant-id');
+                variants.push({
+                    variantID: variantId || 0,
+                    color: row.querySelector('.variant-color').value,
+                    storage: row.querySelector('.variant-storage').value,
+                    price: parseFloat(row.querySelector('.variant-price').value),
+                    stock: parseInt(row.querySelector('.variant-stock').value)
+                });
+            });
+
+            const productData = {
+                productName: document.getElementById('productName').value,
+                descriptionProduct: document.getElementById('descriptionProduct').value,
+                imageProduct: document.getElementById('imageProduct').value,
+                isFeatured: document.getElementById('isFeatured').checked,
+                categoryID: parseInt(document.getElementById('categoryId').value),
+                brandID: parseInt(document.getElementById('brandId').value),
+                variants: variants
+            };
+
+            const token = localStorage.getItem('jwtToken');
+            const res = await fetch(`/api/ProductsAPI/${productId}`, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify(productData)
+            });
+
+            const errorContainer = document.getElementById('error-message-container');
+            if (res.ok) {
+                alert('✅ Cập nhật thành công!');
+                window.location.href = '/Admin/ProductManagement';
+            } else {
+                let errorText = await res.text();
+                let errorData;
+                try { errorData = JSON.parse(errorText); } catch { errorData = { title: errorText }; }
+
+                let errorMessage = `Lỗi: ${res.status}\n`;
+                if (errorData && errorData.errors) {
+                    for (const key in errorData.errors) {
+                        errorMessage += `${key}: ${errorData.errors[key].join(', ')}\n`;
+                    }
+                } else if (errorData.title) {
+                    errorMessage += errorData.title;
+                } else {
+                    errorMessage += JSON.stringify(errorData);
+                }
+                errorContainer.innerText = errorMessage;
+                errorContainer.style.display = 'block';
+            }
+        });
+
+        function openImagePicker() {
+            const modal = new bootstrap.Modal(document.getElementById('imagePickerModal'));
+            modal.show();
+
+            const imageList = document.getElementById('image-list');
+            imageList.innerHTML = '';
+
+            fetch('/api/Images/product-images')
+                .then(response => response.json())
+                .then(images => {
+                    images.forEach(filename => {
+                        const fullPath = `/images/products/${filename}`;
+                        const img = document.createElement('img');
+                        img.src = fullPath;
+                        img.style = 'height: 100px; cursor: pointer;';
+                        img.title = filename;
+                        img.onclick = function () {
+                            document.getElementById('imageProduct').value = fullPath;
+                            document.getElementById('previewImage').src = fullPath;
+                            document.getElementById('previewImage').style.display = 'block';
+                            modal.hide();
+                        };
+                        imageList.appendChild(img);
+                    });
+                });
+        }
+    </script>
+}

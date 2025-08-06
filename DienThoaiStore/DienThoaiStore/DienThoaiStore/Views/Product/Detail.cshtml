@@ -1,0 +1,232 @@
+﻿<!-- File: Views/Product/Detail.cshtml -->
+@model DienThoaiStore.Models.Product 
+
+@{
+    ViewData["Title"] = Model.ProductName;
+    
+    // Lấy phiên bản mặc định (phiên bản đầu tiên) để hiển thị lúc đầu
+    var defaultVariant = Model.ProductVariants?.OrderBy(v => v.Price).FirstOrDefault();
+}
+
+<div class="container my-5">
+    <div class="row">
+        <div class="col-md-5">
+            <img id="product-image" src="@(Model.ImageProduct ?? "/images/placeholder.png")" class="img-fluid rounded" alt="@Model.ProductName">
+        </div>
+        <div class="col-md-7">
+            <h1>@Model.ProductName</h1>
+            <p class="text-muted">Thương hiệu: @Model.Brand?.BrandName</p>
+            
+            <!-- Giá sẽ được cập nhật bởi JS -->
+            <h2 id="product-price" class="text-danger my-3"></h2>
+            
+            <p><strong>Mô tả:</strong></p>
+            <p>@Html.Raw(Model.DescriptionProduct ?? "Hiện chưa có mô tả cho sản phẩm này.")</p>
+            
+
+            @if (defaultVariant != null)
+            {
+                <!-- PHẦN CHỌN PHIÊN BẢN -->
+                <div class="variants-selection">
+                    <strong>Chọn phiên bản:</strong>
+                    <div class="mt-2">
+                        @foreach(var variant in Model.ProductVariants.OrderBy(v => v.Storage).ThenBy(v => v.Color))
+                        {
+                            // Tạo một ID duy nhất cho mỗi input radio
+                            string radioId = $"variant-{variant.VariantID}";
+                            
+                            // Tạo data attribute để lưu trữ giá của từng phiên bản
+                            string priceData = variant.Price.ToString("N0");
+                            
+                            <div class="form-check">
+                                <input class="form-check-input variant-radio" type="radio" name="variantSelection" 
+                                       id="@radioId" value="@variant.VariantID" data-price="@priceData" 
+                                       @(variant.VariantID == defaultVariant.VariantID ? "checked" : "")>
+                                <label class="form-check-label" for="@radioId">
+                                    @variant.Storage - @variant.Color (@variant.Price.ToString("N0")<span>đ</span>)
+                                </label>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- NÚT THÊM VÀO GIỎ HÀNG -->
+                <div class="mt-4">
+                    <button id="add-to-cart-btn" class="btn btn-success btn-lg">
+                        <i class="bi bi-cart-plus"></i> Thêm vào giỏ hàng
+                    </button>
+                </div>
+                <hr>
+                <h4>Bình luận sản phẩm</h4>
+                <div id="commentList">Đang tải bình luận...</div>
+                <hr />
+            <h4>Viết bình luận của bạn</h4>
+
+            <div id="comment-form">
+                <textarea id="commentContent" class="form-control" rows="3" placeholder="Nhập bình luận của bạn..."></textarea><br/>
+                <label for="rating">Đánh giá (1–5 sao):</label>
+                <select id="commentRating" class="form-select" style="width: 100px;">
+                    <option value="">-- Chọn --</option>
+                    <option value="5">5 sao</option>
+                    <option value="4">4 sao</option>
+                    <option value="3">3 sao</option>
+                    <option value="2">2 sao</option>
+                    <option value="1">1 sao</option>
+                </select>
+                <br />
+                <button id="submitCommentBtn" class="btn btn-primary mt-2">Gửi bình luận</button>
+            </div>
+
+            <hr>
+
+            }
+            else
+            {
+                <div class="alert alert-warning">Sản phẩm này hiện đang tạm hết hàng.</div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const priceElement = document.getElementById('product-price');
+        const variantRadios = document.querySelectorAll('.variant-radio');
+        const addToCartButton = document.getElementById('add-to-cart-btn');
+
+        // --- Hàm để cập nhật giá tiền hiển thị ---
+        function updatePrice() {
+            const selectedRadio = document.querySelector('input[name="variantSelection"]:checked');
+            if (selectedRadio) {
+                const price = selectedRadio.getAttribute('data-price');
+                priceElement.innerText = `${price}đ`;
+            }
+        }
+
+        variantRadios.forEach(radio => {
+            radio.addEventListener('change', updatePrice);
+        });
+        
+        // --- SỬA LỖI Ở ĐÂY ---
+        if(addToCartButton) {
+            addToCartButton.addEventListener('click', function() {
+                // 1. Lấy token từ localStorage
+                const token = localStorage.getItem('jwtToken');
+
+                // 2. Kiểm tra nếu chưa đăng nhập
+                if (!token) {
+                    alert('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng.');
+                    // Chuyển hướng đến trang đăng nhập sau khi thông báo
+                    window.location.href = '/Account/Login'; 
+                    return;
+                }
+                
+                // 3. Lấy variant đã chọn
+                const selectedRadio = document.querySelector('input[name="variantSelection"]:checked');
+                if (!selectedRadio) {
+                    alert('Vui lòng chọn một phiên bản sản phẩm.');
+                    return;
+                }
+
+                const selectedVariantId = parseInt(selectedRadio.value);
+
+                // 4. Gọi API với token xác thực
+                fetch('/api/CartAPI', { // Sửa lại URL cho đúng, thường là /api/CartAPI
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}` // GỬI KÈM TOKEN
+                    },
+                    // Gửi đi cả ID của phiên bản
+                    body: JSON.stringify({ VariantID: selectedVariantId, Quantity: 1 })
+                })
+                .then(response => {
+                     // Kiểm tra nếu response thành công, không cần đọc JSON vì API có thể không trả về gì
+                     if(response.ok) {
+                         alert('Thêm vào giỏ hàng thành công!'); 
+                         // Có thể cập nhật số lượng trên icon giỏ hàng ở header
+                         return; // Kết thúc thành công
+                     }
+                     // Nếu không thành công, đọc lỗi và từ chối promise
+                     return response.json().then(err => Promise.reject(err));
+                })
+                .catch(error => {
+                    console.error('Lỗi khi thêm vào giỏ hàng:', error);
+                    alert(`Lỗi: ${error.message || 'Không thể thêm vào giỏ hàng'}`);
+                });
+            });
+        }
+
+        updatePrice();
+        document.getElementById("submitCommentBtn").addEventListener("click", async () => {
+    const token = localStorage.getItem("jwtToken");
+    if (!token) {
+        alert("Vui lòng đăng nhập để bình luận.");
+        location.href = "/Account/Login";
+        return;
+    }
+
+    const content = document.getElementById("commentContent").value.trim();
+    const rating = document.getElementById("commentRating").value;
+    const productId = @Model.ProductID;
+
+    if (!content) {
+        alert("Vui lòng nhập nội dung bình luận.");
+        return;
+    }
+
+    const res = await fetch("/api/CommentsApi", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({
+            productID: productId,
+            descriptionComment: content,
+            rating: rating ? parseInt(rating) : null
+        })
+    });
+
+    if (res.ok) {
+        alert("Gửi bình luận thành công!");
+        location.reload(); // Tải lại để hiển thị bình luận mới
+    } else {
+        const error = await res.json();
+        alert("Lỗi: " + (error.message || "Không gửi được bình luận."));
+    }
+});
+
+                // --- Load bình luận sản phẩm ---
+        const productId = @Model.ProductID;
+
+        fetch(`/api/CommentsApi/by-product/${productId}`)
+            .then(res => res.json())
+            .then(data => {
+                const container = document.getElementById("commentList");
+                if (data.length === 0) {
+                    container.innerHTML = "<p>Chưa có bình luận nào.</p>";
+                    return;
+                }
+
+                container.innerHTML = "";
+                data.forEach(cmt => {
+                    container.innerHTML += `
+                        <div style="margin-bottom:15px; border-bottom:1px solid #ccc; padding-bottom:10px;">
+                            <strong>${cmt.userName}</strong> - <span style="font-size: 0.9em; color: gray">${cmt.date}</span><br/>
+                            <span>Đánh giá: ${cmt.rating ?? 'Không'} ★</span>
+                            <p>${cmt.descriptionComment}</p>
+                        </div>
+                    `;
+                });
+            })
+            .catch(err => {
+                console.error("Lỗi tải bình luận:", err);
+                document.getElementById("commentList").innerHTML = "<p class='text-danger'>Không thể tải bình luận.</p>";
+            });
+
+
+    });
+</script>
+}

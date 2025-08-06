@@ -1,0 +1,63 @@
+﻿@{
+    ViewData["Title"] = "Lịch sử đơn hàng";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h2>Lịch sử đơn hàng</h2>
+
+<table class="table table-bordered" id="order-history-table">
+    <thead>
+        <tr>
+            <th>Mã đơn</th>
+            <th>Ngày đặt</th>
+            <th>Tổng tiền</th>
+            <th>Trạng thái</th>
+            <th>Hành động</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+@section Scripts {
+    <script>
+        async function loadOrders() {
+            const token = localStorage.getItem("jwtToken");
+
+            try {
+                const res = await fetch("/api/orders/my-orders", {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+
+                if (!res.ok) throw new Error("Không thể tải đơn hàng");
+
+                const data = await res.json();
+                const tbody = document.querySelector("#order-history-table tbody");
+                tbody.innerHTML = "";
+
+                if (data.length === 0) {
+                    tbody.innerHTML = "<tr><td colspan='4' class='text-center'>Chưa có đơn hàng nào.</td></tr>";
+                    return;
+                }
+
+                           data.forEach(order => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td><a href="/Order/Detail?id=${order.orderID}">#${order.orderID}</a></td>
+                        <td>${new Date(order.orderDate).toLocaleString()}</td>
+                        <td>${order.totalAmount.toLocaleString("vi-VN")}đ</td>
+                        <td>${order.statusOrder}</td>
+                        <td>
+                            <a href="/Order/Detail?id=${order.orderID}" class="btn btn-sm btn-outline-primary">Xem chi tiết</a>
+                        </td>
+                    </tr>`;
+            });
+
+            } catch (err) {
+                console.error(err);
+                alert("Lỗi khi tải dữ liệu đơn hàng.");
+            }
+        }
+
+        loadOrders();
+    </script>
+}

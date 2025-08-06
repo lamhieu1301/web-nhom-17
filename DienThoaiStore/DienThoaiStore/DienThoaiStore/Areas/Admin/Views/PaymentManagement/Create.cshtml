@@ -1,0 +1,41 @@
+﻿@{
+    ViewData["Title"] = "Thêm phương thức thanh toán";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<h2>Thêm phương thức thanh toán</h2>
+
+<form id="createForm">
+    <div class="form-group">
+        <label for="name">Tên phương thức</label>
+        <input type="text" id="name" class="form-control" required />
+    </div>
+    <button type="submit" class="btn btn-success">Thêm</button>
+    <a href="/Admin/PaymentManagement" class="btn btn-secondary">Huỷ</a>
+</form>
+
+@section Scripts {
+    <script>
+        document.getElementById("createForm").addEventListener("submit", function (e) {
+            e.preventDefault();
+            const payment = {
+                paymentName: document.getElementById("name").value
+            };
+
+            fetch("/api/PaymentsAPI", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payment)
+            }).then(res => {
+                if (res.ok) {
+                    alert("Đã thêm thành công!");
+                    window.location.href = "/Admin/PaymentManagement";
+                } else {
+                    alert("Thêm thất bại.");
+                }
+            });
+        });
+    </script>
+}

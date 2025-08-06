@@ -1,0 +1,91 @@
+﻿@{
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid mt-4">
+    <h2>Chỉnh sửa chương trình khuyến mãi</h2>
+    <form onsubmit="updatePromotion(event)">
+        <input type="hidden" id="promoId">
+        <div class="mb-3">
+            <label class="form-label">Tên chương trình</label>
+            <input id="promoName" class="form-control" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Loại giảm giá</label>
+            <select id="discountType" class="form-control">
+                <option value="FixedAmount">Cố định</option>
+                <option value="Percentage">Phần trăm</option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Giá trị giảm</label>
+            <input id="discountValue" type="number" class="form-control" step="0.01" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Giá trị đơn hàng tối thiểu</label>
+            <input id="minOrderAmount" type="number" class="form-control" step="0.01">
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Ngày bắt đầu</label>
+            <input id="promoStart" type="date" class="form-control">
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Ngày kết thúc</label>
+            <input id="promoEnd" type="date" class="form-control">
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Mô tả</label>
+            <textarea id="promoDesc" class="form-control"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Cập nhật</button>
+        <a href="/Admin/PromotionManagement" class="btn btn-secondary">Quay lại</a>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        const id = new URLSearchParams(window.location.search).get("id");
+
+        function loadPromotion() {
+            fetch(`/api/promotions/${id}`)
+                .then(res => res.json())
+                .then(p => {
+                    document.getElementById("promoId").value = p.promotionID;
+                    document.getElementById("promoName").value = p.promotionName;
+                    document.getElementById("discountType").value = p.discountType;
+                    document.getElementById("discountValue").value = p.discountValue;
+                    document.getElementById("minOrderAmount").value = p.minOrderAmount || "";
+                    document.getElementById("promoStart").value = p.startDate?.split('T')[0];
+                    document.getElementById("promoEnd").value = p.endDate?.split('T')[0];
+                    document.getElementById("promoDesc").value = p.description;
+                });
+        }
+
+        function updatePromotion(event) {
+            event.preventDefault();
+            const payload = {
+                promotionID: parseInt(document.getElementById("promoId").value),
+                promotionName: document.getElementById("promoName").value,
+                discountType: document.getElementById("discountType").value,
+                discountValue: parseFloat(document.getElementById("discountValue").value),
+                minOrderAmount: parseFloat(document.getElementById("minOrderAmount").value) || null,
+                startDate: document.getElementById("promoStart").value,
+                endDate: document.getElementById("promoEnd").value,
+                description: document.getElementById("promoDesc").value,
+                statusPromotion: true
+            };
+
+            fetch(`/api/promotions/${id}`, {
+                method: "PUT",
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => {
+                if (res.ok) window.location.href = "/Admin/PromotionManagement";
+                else res.text().then(txt => alert("Lỗi: " + txt));
+            });
+        }
+
+        window.onload = loadPromotion;
+    </script>
+}

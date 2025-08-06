@@ -1,0 +1,81 @@
+﻿@{
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid mt-4">
+    <h2>Chỉnh sửa voucher</h2>
+    <form onsubmit="updateVoucher(event)">
+        <input type="hidden" id="voucherId" />
+        <div class="mb-3">
+            <label class="form-label">Mã</label>
+            <input id="code" class="form-control" required />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Chương trình khuyến mãi</label>
+            <select id="promotionId" class="form-control" required></select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Số lượng</label>
+            <input id="quantity" type="number" class="form-control" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Cập nhật</button>
+        <a href="/Admin/VoucherManagement" class="btn btn-secondary">Quay lại</a>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        const id = new URLSearchParams(window.location.search).get("id");
+
+        function loadVoucher() {
+            fetch(`/api/vouchers/${id}`)
+                .then(res => res.json())
+                .then(v => {
+                    document.getElementById("voucherId").value = v.voucherID;
+                    document.getElementById("code").value = v.code;
+                    document.getElementById("quantity").value = v.quantity;
+                    loadPromotions(v.promotionID);
+                });
+        }
+
+        function loadPromotions(selectedId) {
+            fetch("/api/promotions")
+                .then(res => res.json())
+                .then(data => {
+                    const select = document.getElementById("promotionId");
+                    select.innerHTML = "";
+                    data.forEach(p => {
+                        const option = document.createElement("option");
+                        option.value = p.promotionID;
+                        option.text = `${p.promotionName} (${p.discountAmount}₫)`;
+                        if (p.promotionID === selectedId) option.selected = true;
+                        select.appendChild(option);
+                    });
+                });
+        }
+
+        function updateVoucher(event) {
+            event.preventDefault();
+            const payload = {
+                code: document.getElementById("code").value,
+                promotionID: parseInt(document.getElementById("promotionId").value),
+                quantity: parseInt(document.getElementById("quantity").value),
+                isActive: true
+            };
+
+            fetch(`/api/vouchers/${id}`, {
+                method: "PUT",
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            }).then(res => {
+                if (res.ok) window.location.href = "/Admin/VoucherManagement";
+                else res.text().then(txt => alert("Lỗi: " + txt));
+            });
+        }
+
+        window.onload = loadVoucher;
+    </script>
+}
+    }
+  ]
+}

@@ -1,0 +1,169 @@
+﻿<!-- File: Areas/Admin/Views/BrandManagement/Index.cshtml -->
+@{
+    ViewData["Title"] = "Quản lý Thương hiệu";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Quản lý Thương hiệu</h1>
+    <button class="btn btn-primary" onclick="openModal()">
+        <i class="bi bi-plus-circle"></i> Thêm thương hiệu mới
+    </button>
+</div>
+
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Logo</th>
+            <th>Tên thương hiệu</th>
+            <th>Hành động</th>
+        </tr>
+    </thead>
+    <tbody id="data-table-body">
+        <!-- Dữ liệu sẽ được chèn vào đây bởi JavaScript -->
+    </tbody>
+</table>
+
+<!-- Bootstrap Modal -->
+<div class="modal fade" id="dataModal" tabindex="-1" aria-labelledby="modalTitle" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitle">Thương hiệu</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="dataForm">
+                    <input type="hidden" id="dataId">
+                    <div class="mb-3">
+                        <label for="dataName" class="form-label">Tên thương hiệu</label>
+                        <input type="text" class="form-control" id="dataName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="dataLogoUrl" class="form-label">URL Logo</label>
+                        <input type="text" class="form-control" id="dataLogoUrl" placeholder="https://example.com/logo.png">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-primary" onclick="saveData()">Lưu</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // === Cấu hình cho module này ===
+        const API_URL = '/api/Brands'; // SỬA 1: Đường dẫn API
+        const token = localStorage.getItem('jwtToken');
+
+        // === Lấy các phần tử DOM ===
+        const tableBody = document.getElementById('data-table-body');
+        const modalElement = document.getElementById('dataModal');
+        const dataModal = new bootstrap.Modal(modalElement);
+        const form = document.getElementById('dataForm');
+        const dataId = document.getElementById('dataId');
+        const dataName = document.getElementById('dataName');
+        const dataLogoUrl = document.getElementById('dataLogoUrl'); // Thêm
+        const modalTitle = document.getElementById('modalTitle');
+
+        // === Tải dữ liệu khi trang được mở ===
+        document.addEventListener('DOMContentLoaded', loadData);
+
+        async function loadData() {
+            tableBody.innerHTML = '<tr><td colspan="4" class="text-center">Đang tải dữ liệu...</td></tr>';
+
+            try {
+                const response = await fetch(API_URL, { headers: { 'Authorization': 'Bearer ' + token }});
+                if (!response.ok) throw new Error('Không thể tải dữ liệu.');
+
+                const items = await response.json();
+                tableBody.innerHTML = ''; // Xóa dòng "Đang tải"
+
+                items.forEach(item => {
+                    const id = item.brandID;         // SỬA 2: Lấy đúng ID
+                    const name = item.brandName;     // SỬA 3: Lấy đúng Tên
+                    const logoUrl = item.logoUrl;    // Thêm
+
+                    const row = `
+                        <tr>
+                            <td>${id}</td>
+                            <td><img src="${logoUrl || '/images/placeholder.png'}" alt="${name}" style="width: 100px; height: 40px; object-fit: contain;"></td>
+                            <td>${name}</td>
+                            <td>
+                                <button class="btn btn-sm btn-info" onclick="openModal(${id}, '${name.replace(/'/g, "\\'")}', '${logoUrl}')">Sửa</button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteData(${id})">Xóa</button>
+                            </td>
+                        </tr>`;
+                    tableBody.innerHTML += row;
+                });
+            } catch (error) {
+                 tableBody.innerHTML = `<tr><td colspan="4" class="text-center text-danger">${error.message}</td></tr>`;
+            }
+        }
+
+        // === Xử lý Modal (Thêm/Sửa) ===
+        function openModal(id = 0, name = '', logoUrl = '') {
+            form.reset();
+            dataId.value = id;
+            dataName.value = name;
+            dataLogoUrl.value = logoUrl; // Thêm
+            modalTitle.innerText = id === 0 ? 'Thêm Thương hiệu mới' : 'Sửa Thương hiệu';
+            dataModal.show();
+        }
+
+        async function saveData() {
+            const id = parseInt(dataId.value);
+            const name = dataName.value;
+            const logoUrl = dataLogoUrl.value; // Thêm
+            const method = id === 0 ? 'POST' : 'PUT';
+            const url = id === 0 ? API_URL : `${API_URL}/${id}`;
+
+            const requestBody = {
+                brandName: name,
+                logoUrl: logoUrl
+            }; // SỬA 4: Tạo đúng đối tượng body
+
+            try {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                    body: JSON.stringify(requestBody)
+                });
+
+                if (response.ok) {
+                    dataModal.hide();
+                    loadData();
+                } else {
+                    const error = await response.json();
+                    alert('Thao tác thất bại: ' + (error.title || JSON.stringify(error)));
+                }
+            } catch (error) {
+                 alert('Lỗi kết nối: ' + error.message);
+            }
+        }
+
+        // === Xử lý Xóa ===
+        async function deleteData(id) {
+            if (!confirm('Bạn có chắc muốn xóa thương hiệu này? Việc này có thể thất bại nếu có sản phẩm đang thuộc về nó.')) return;
+
+            try {
+                const response = await fetch(`${API_URL}/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                if (response.ok) {
+                    loadData();
+                } else {
+                     const errorText = await response.text();
+                     // API của bạn trả về chuỗi khi BadRequest, nên ta hiển thị trực tiếp
+                     alert('Xóa thất bại: ' + errorText);
+                }
+            } catch (error) {
+                 alert('Lỗi kết nối: ' + error.message);
+            }
+        }
+    </script>
+}

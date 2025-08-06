@@ -1,0 +1,52 @@
+﻿@{
+    ViewData["Title"] = "Chi tiết đơn hàng";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<h2>Chi tiết đơn hàng</h2>
+<div id="order-detail"></div>
+
+@section Scripts {
+    <script>
+        const orderId = @ViewBag.OrderId;
+
+        async function loadDetail() {
+            const token = localStorage.getItem("jwtToken");
+
+            try {
+                const res = await fetch(`/api/orders/user-detail/${orderId}`, {
+
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+
+                if (!res.ok) throw new Error("Không thể tải chi tiết đơn hàng");
+                const data = await res.json();
+
+                let html = `
+                    <p><strong>Mã đơn:</strong> #${data.orderID}</p>
+                    <p><strong>Ngày đặt:</strong> ${new Date(data.orderDate).toLocaleString()}</p>
+                    <p><strong>Người nhận:</strong> ${data.shippingName}</p>
+                    <p><strong>Điện thoại:</strong> ${data.shippingPhone}</p>
+                    <p><strong>Địa chỉ:</strong> ${data.shippingAddress}</p>
+                    <p><strong>Phương thức giao hàng:</strong> ${data.deliveryMethod}</p>
+                    <p><strong>Phương thức thanh toán:</strong> ${data.paymentMethod}</p>
+                    <p><strong>Trạng thái:</strong> ${data.statusOrder}</p>
+                    <h5>Sản phẩm:</h5>
+                    <ul>`;
+
+                data.orderItems.forEach(i => {
+                    html += `<li>${i.productName} (${i.variantInfo}) - SL: ${i.quantity}, Giá: ${i.unitPrice.toLocaleString('vi-VN')}đ</li>`;
+                });
+
+                html += `</ul><p><strong>Tổng tiền:</strong> ${data.totalAmount.toLocaleString("vi-VN")}đ</p>`;
+                document.getElementById("order-detail").innerHTML = html;
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById("order-detail").innerHTML = "<div class='alert alert-danger'>Lỗi khi tải chi tiết đơn hàng.</div>";
+            }
+        }
+
+        loadDetail();
+    </script>
+}

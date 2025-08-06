@@ -1,0 +1,60 @@
+﻿@{
+    ViewData["Title"] = "Quản lý phương thức thanh toán";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<h2>Phương thức thanh toán</h2>
+
+<a class="btn btn-primary mb-3" href="/Admin/PaymentManagement/Create">Thêm mới</a>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Tên</th>
+            <th>Hành động</th>
+        </tr>
+    </thead>
+    <tbody id="paymentTable">
+    </tbody>
+</table>
+
+@section Scripts {
+    <script>
+        function loadPayments() {
+            fetch("/api/PaymentsAPI")
+                .then(res => res.json())
+                .then(data => {
+                    const table = document.getElementById("paymentTable");
+                    table.innerHTML = "";
+                    data.forEach(p => {
+                        table.innerHTML += `
+                            <tr>
+                                <td>${p.paymentID}</td>
+                                <td>${p.paymentName}</td>
+                                <td>
+                                    <a href="/Admin/PaymentManagement/Edit?id=${p.paymentID}" class="btn btn-warning btn-sm">Sửa</a>
+                                    <button class="btn btn-danger btn-sm" onclick="deletePayment(${p.paymentID})">Xoá</button>
+                                </td>
+                            </tr>`;
+                    });
+                });
+        }
+
+        function deletePayment(id) {
+            if (!confirm("Bạn có chắc muốn xoá phương thức này?")) return;
+            fetch("/api/PaymentsAPI/" + id, {
+                method: "DELETE"
+            }).then(res => {
+                if (res.ok) {
+                    alert("Đã xoá");
+                    loadPayments();
+                } else {
+                    alert("Xoá thất bại.");
+                }
+            });
+        }
+
+        loadPayments();
+    </script>
+}

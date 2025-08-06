@@ -1,0 +1,62 @@
+﻿@{
+    ViewData["Title"] = "Quản lý phương thức giao hàng";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<h2>Phương thức giao hàng</h2>
+
+<a class="btn btn-primary mb-3" href="/Admin/DeliveryManagement/Create">Thêm mới</a>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Tên</th>
+            <th>Chi phí</th>
+            <th>Hành động</th>
+        </tr>
+    </thead>
+    <tbody id="deliveryTable">
+    </tbody>
+</table>
+
+@section Scripts {
+    <script>
+        function loadDeliveries() {
+            fetch("/api/DeliveriesAPI")
+                .then(res => res.json())
+                .then(data => {
+                    const table = document.getElementById("deliveryTable");
+                    table.innerHTML = "";
+                    data.forEach(d => {
+                        table.innerHTML += `
+                            <tr>
+                                <td>${d.deliveryID}</td>
+                                <td>${d.deliveryName}</td>
+                                <td>${d.deliveryCost}</td>
+                                <td>
+                                    <a href="/Admin/DeliveryManagement/Edit?id=${d.deliveryID}" class="btn btn-warning btn-sm">Sửa</a>
+                                    <button class="btn btn-danger btn-sm" onclick="deleteDelivery(${d.deliveryID})">Xoá</button>
+                                </td>
+                            </tr>`;
+                    });
+                });
+        }
+
+        function deleteDelivery(id) {
+            if (!confirm("Bạn có chắc muốn xoá phương thức này?")) return;
+            fetch("/api/DeliveriesAPI/" + id, {
+                method: "DELETE"
+            }).then(res => {
+                if (res.ok) {
+                    alert("Đã xoá");
+                    loadDeliveries();
+                } else {
+                    alert("Xoá thất bại.");
+                }
+            });
+        }
+
+        loadDeliveries();
+    </script>
+}

@@ -1,0 +1,143 @@
+﻿@{
+    ViewData["Title"] = "Quản lý đơn hàng";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<h2>Danh sách đơn hàng</h2>
+
+<!-- Form tìm kiếm và lọc -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form id="filter-form" class="row g-3">
+            <div class="col-md-6">
+                <label for="searchString" class="form-label">Tìm kiếm</label>
+                <input type="text" class="form-control" id="searchString"
+                       placeholder="Tên khách hàng hoặc SĐT" value="@ViewBag.CurrentSearch">
+            </div>
+            <div class="col-md-4">
+                <label for="statusFilter" class="form-label">Trạng thái</label>
+                <select class="form-select" id="statusFilter">
+                    @foreach (var status in ViewBag.StatusList as SelectList)
+                    {
+                        <option value="@status.Text" selected="@(status.Text == ViewBag.CurrentStatus?.ToString())">
+                            @status.Text
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-search"></i> Lọc
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div id="error-message" class="alert alert-danger d-none"></div>
+
+<table class="table table-bordered table-striped">
+    <thead class="table-dark">
+        <tr>
+            <th>Mã đơn</th>
+            <th>Khách hàng</th>
+            <th>Ngày đặt</th>
+            <th>Tổng tiền</th>
+            <th>Trạng thái</th>
+            <th>Hành động</th>
+        </tr>
+    </thead>
+    <tbody id="orders-table">
+        <!-- Dữ liệu sẽ được load bằng JavaScript -->
+    </tbody>
+</table>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            loadOrders();
+
+            // Xử lý submit form lọc
+            $('#filter-form').submit(function(e) {
+                e.preventDefault();
+                loadOrders();
+            });
+        });
+
+        async function loadOrders() {
+            const searchString = $('#searchString').val();
+            const statusFilter = $('#statusFilter').val();
+
+            try {
+                // Tạo query string
+                let query = `?pageSize=100`;
+                if (searchString) query += `&searchString=${encodeURIComponent(searchString)}`;
+                if (statusFilter && statusFilter !== 'Tất cả') query += `&status=${encodeURIComponent(statusFilter)}`;
+
+                const response = await fetch(`/api/orders${query}`, {
+                    headers: {
+                        'Authorization': 'Bearer ' + localStorage.getItem('jwtToken')
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error('Không thể tải danh sách đơn hàng');
+                }
+
+                const data = await response.json();
+                renderOrders(data);
+            } catch (error) {
+                showError(error.message);
+            }
+        }
+
+        function renderOrders(orders) {
+            const $tbody = $('#orders-table');
+            $tbody.empty();
+
+            if (orders.length === 0) {
+                $tbody.append('<tr><td colspan="6" class="text-center">Không tìm thấy đơn hàng nào</td></tr>');
+                return;
+            }
+
+            orders.forEach(order => {
+                const orderDate = new Date(order.orderDate).toLocaleDateString('vi-VN');
+                const totalAmount = order.totalAmount?.toLocaleString('vi-VN', {
+                    style: 'currency',
+                    currency: 'VND'
+                }) || '0đ';
+
+                const statusBadge = getStatusBadge(order.statusOrder);
+
+                $tbody.append(`
+                    <tr>
+                        <td>${order.orderID}</td>
+                        <td>${order.customerName || 'Khách vãng lai'}</td>
+                        <td>${orderDate}</td>
+                        <td>${totalAmount}</td>
+                        <td>${statusBadge}</td>
+                        <td>
+                            <a href="/Admin/OrderManagement/Details/${order.orderID}"
+                               class="btn btn-sm btn-primary">Chi tiết</a>
+                        </td>
+                    </tr>
+                `);
+            });
+        }
+
+        function getStatusBadge(status) {
+            let badgeClass = 'badge bg-secondary';
+            if (status === 'Đã giao') badgeClass = 'badge bg-success';
+            else if (status === 'Đã hủy') badgeClass = 'badge bg-danger';
+            else if (status === 'Đang giao') badgeClass = 'badge bg-warning text-dark';
+            else if (status === 'Đang xử lý') badgeClass = 'badge bg-info';
+            else if (status === 'Đã thanh toán') badgeClass = 'badge bg-info1';
+            return `<span class="${badgeClass}">${status}</span>`;
+        }
+
+        function showError(message) {
+            const $errorDiv = $('#error-message');
+            $errorDiv.text(message).removeClass('d-none');
+        }
+    </script>
+}

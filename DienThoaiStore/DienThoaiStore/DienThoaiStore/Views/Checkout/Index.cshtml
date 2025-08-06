@@ -1,0 +1,328 @@
+﻿@model DienThoaiStore.Controllers.CheckoutViewModel
+
+@{
+    ViewData["Title"] = "Hoàn tất đơn hàng";
+}
+
+<div class="container my-5">
+    <div class="text-center">
+        <h1>Hoàn tất đơn hàng</h1>
+        <p class="lead">Vui lòng kiểm tra lại thông tin và xác nhận đặt hàng.</p>
+    </div>
+
+    <div id="checkout-error" class="alert alert-danger d-none"></div>
+
+    <div class="row g-5">
+        <!-- Đơn hàng -->
+        <div class="col-md-5 col-lg-4 order-md-last">
+            <h4 class="d-flex justify-content-between align-items-center mb-3">
+                <span class="text-primary">Đơn hàng của bạn</span>
+                <span class="badge bg-primary rounded-pill">@Model.CartItems.Count</span>
+            </h4>
+            <ul class="list-group mb-3">
+                @foreach (var item in Model.CartItems)
+                {
+                    <li class="list-group-item d-flex justify-content-between lh-sm">
+                        <div>
+                            <h6 class="my-0">@item.ProductVariant.Product.ProductName</h6>
+                            <small class="text-muted">@item.ProductVariant.Storage, @item.ProductVariant.Color (x @item.Quantity)</small>
+                        </div>
+                        <span class="text-muted">@((item.Quantity * item.ProductVariant.Price).ToString("N0"))đ</span>
+                    </li>
+                }
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>Tạm tính</span>
+                    <strong id="subTotal">@Model.TotalAmount.ToString("N0")đ</strong>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>Phí giao hàng</span>
+                    <strong id="shippingFee">0đ</strong>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span>Giảm giá</span>
+                    <strong id="discountAmount">0đ</strong>
+                </li>
+                <li class="list-group-item d-flex justify-content-between">
+                    <span><b>Tổng thanh toán</b></span>
+                    <strong class="text-danger fs-5" id="finalAmount">@Model.TotalAmount.ToString("N0")đ</strong>
+                </li>
+            </ul>
+            <input type="hidden" id="baseTotal" value="@Model.TotalAmount" />
+            <input type="hidden" id="appliedVoucherId" value="" />
+        </div>
+
+        <!-- Thông tin giao hàng + thanh toán -->
+        <div class="col-md-7 col-lg-8">
+            <form id="checkout-form">
+                <h4 class="mb-3">Thông tin giao hàng</h4>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label asp-for="FullName" class="form-label">Họ và tên</label>
+                        <input asp-for="FullName" type="text" class="form-control" required>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="PhoneNumber" class="form-label">Số điện thoại</label>
+                        <input asp-for="PhoneNumber" type="tel" class="form-control" required>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Address" class="form-label">Địa chỉ</label>
+                        <input asp-for="Address" type="text" class="form-control" required>
+                    </div>
+                </div>
+
+                <hr class="my-4">
+
+                <h4 class="mb-3">Phương thức vận chuyển</h4>
+                <div id="delivery-options-container"></div>
+
+                <hr class="my-4">
+
+                <h4 class="mb-3">Phương thức thanh toán</h4>
+                <div id="payment-options-container" class="my-3"></div>
+
+                <div class="row mt-3">
+                    <!-- Cột 1: Form áp dụng mã -->
+                    <div class="col-md-6">
+                        <div class="card p-3">
+                            <h5>Áp dụng mã giảm giá</h5>
+                            <div class="input-group">
+                                <input type="text" id="voucherCode" class="form-control" placeholder="Nhập mã voucher...">
+                                <button onclick="applyVoucher()" type="button" class="btn btn-primary">Áp dụng</button>
+                            </div>
+                            <div id="voucherMessage" class="mt-2 text-success"></div>
+                            <div id="voucherDiscount" class="mt-1 text-info fw-bold"></div>
+
+                            
+                        </div>
+                    </div>
+
+                    <!-- Cột 2: Danh sách tất cả voucher từ admin -->
+                    <div class="col-md-6">
+                        <div class="card p-3">
+                            <h5>Tất cả voucher đang hoạt động</h5>
+                            <ul class="list-group" id="allVouchersList"></ul>
+                        </div>
+                    </div>
+                </div>
+
+
+
+                <hr class="my-4">
+                <button id="place-order-btn" class="w-100 btn btn-primary btn-lg" type="button">
+                    <span id="btn-text">Xác nhận đặt hàng</span>
+                    <span id="btn-spinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        let selectedShippingCost = 0;
+        let selectedVoucherDiscount = 0;
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const btn = document.getElementById('place-order-btn');
+            const btnText = document.getElementById('btn-text');
+            const btnSpinner = document.getElementById('btn-spinner');
+            const errorDiv = document.getElementById('checkout-error');
+
+            async function loadDeliveryOptions() {
+                const token = localStorage.getItem('jwtToken');
+                const res = await fetch('/api/DeliveriesAPI', { headers: { Authorization: `Bearer ${token}` } });
+                const data = await res.json();
+                const container = document.getElementById('delivery-options-container');
+                container.innerHTML = '';
+                data.forEach((d, i) => {
+                    container.innerHTML += `
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="deliveryMethod" value="${d.deliveryID}" id="delivery-${d.deliveryID}" ${i === 0 ? 'checked' : ''}>
+                            <label class="form-check-label" for="delivery-${d.deliveryID}">
+                                ${d.deliveryName} - ${d.deliveryCost.toLocaleString('vi-VN')}đ
+                            </label>
+                        </div>`;
+                });
+            }
+
+            async function loadPaymentOptions() {
+                const res = await fetch('/api/PaymentsAPI');
+                const data = await res.json();
+                const container = document.getElementById('payment-options-container');
+                container.innerHTML = '';
+                data.forEach((p, i) => {
+                    container.innerHTML += `
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="paymentMethod" value="${p.paymentID}" id="payment-${p.paymentID}" ${i === 0 ? 'checked' : ''}>
+                            <label class="form-check-label" for="payment-${p.paymentID}">
+                                ${p.paymentName}
+                            </label>
+                        </div>`;
+                });
+            }
+
+            async function loadSuggestedVouchers() {
+                const baseTotal = parseInt(document.getElementById("baseTotal").value);
+                const token = localStorage.getItem("jwtToken");
+                const res = await fetch(`/api/Vouchers/available?orderTotal=${baseTotal}`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                const list = document.getElementById("voucherList");
+                list.innerHTML = '';
+                data.forEach(v => {
+                    const li = document.createElement("li");
+                    li.className = "list-group-item list-group-item-action";
+                    li.innerHTML = `
+                        <strong>${v.code}</strong> - Giảm ${
+                            v.discountType === "Percentage"
+                                ? `${v.discountValue}%`
+                                : `${parseInt(v.discountValue).toLocaleString()}đ`
+                        }<br/>
+                        <small class="text-muted">${v.description ?? ""}</small>
+                    `;
+                    li.style.cursor = "pointer";
+                    li.onclick = () => {
+                        document.getElementById("voucherCode").value = v.code;
+                        applyVoucher();
+                    };
+                    list.appendChild(li);
+                });
+            }
+
+                        async function loadAllVouchers() {
+            const token = localStorage.getItem("jwtToken");
+            const res = await fetch("/api/Vouchers/all-available", {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+
+            if (!res.ok) return;
+
+            const data = await res.json();
+            const list = document.getElementById("allVouchersList");
+            list.innerHTML = "";
+
+            data.forEach(v => {
+                const li = document.createElement("li");
+                li.className = "list-group-item";
+                li.innerHTML = `
+                    <strong>${v.code}</strong> - Giảm ${
+                        v.discountType === "Percentage"
+                            ? `${v.discountValue}%`
+                            : `${parseInt(v.discountValue).toLocaleString()}đ`
+                    }<br/>
+                    <small class="text-muted">${v.description ?? ""}</small>
+                `;
+                list.appendChild(li);
+            });
+        }
+
+
+
+
+            document.addEventListener("change", function (e) {
+                if (e.target.name === "deliveryMethod") {
+                    const label = e.target.nextElementSibling.textContent;
+                    const feeMatch = label.match(/- ([\d.,]+)đ/);
+                    if (feeMatch) {
+                        selectedShippingCost = parseInt(feeMatch[1].replace(/\D/g, ''));
+                    } else {
+                        selectedShippingCost = 0;
+                    }
+                    updateFinalAmount();
+                    loadSuggestedVouchers();
+                }
+            });
+
+            btn.addEventListener('click', async function () {
+                const fullName = document.getElementById('FullName').value;
+                const phone = document.getElementById('PhoneNumber').value;
+                const address = document.getElementById('Address').value;
+                const deliveryId = document.querySelector('input[name="deliveryMethod"]:checked')?.value;
+                const paymentId = document.querySelector('input[name="paymentMethod"]:checked')?.value;
+                const voucherId = parseInt(document.getElementById("appliedVoucherId").value) || null;
+
+                if (!fullName || !phone || !address || !deliveryId || !paymentId) {
+                    errorDiv.innerText = "Vui lòng điền đủ thông tin.";
+                    errorDiv.classList.remove('d-none');
+                    return;
+                }
+
+                btn.disabled = true;
+                btnText.classList.add('d-none');
+                btnSpinner.classList.remove('d-none');
+                errorDiv.classList.add('d-none');
+
+                const body = { fullName, phoneNumber: phone, address, deliveryId: parseInt(deliveryId), paymentId: parseInt(paymentId), voucherId };
+                const token = localStorage.getItem('jwtToken');
+
+                const res = await fetch('/api/CheckoutAPI/PlaceOrder', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(body)
+                });
+
+                const result = await res.json();
+
+                        if (res.ok) {
+            if (parseInt(paymentId) === 4 && result.paymentUrl) {
+                // Nếu là VNPay, chuyển hướng tới URL thanh toán
+                window.location.href = result.paymentUrl;
+            } else {
+                // Còn lại, chuyển về trang hoàn tất
+                window.location.href = `/Checkout/Success?orderId=${result.orderId}`;
+            }
+        }
+
+                btn.disabled = false;
+                btnText.classList.remove('d-none');
+                btnSpinner.classList.add('d-none');
+            });
+
+            loadDeliveryOptions();
+            loadPaymentOptions();
+            loadSuggestedVouchers();
+            loadAllVouchers();
+        });
+
+        function applyVoucher() {
+            const code = document.getElementById("voucherCode").value.trim();
+            const baseTotal = parseInt(document.getElementById("baseTotal").value);
+
+            if (!code) return alert("Vui lòng nhập mã");
+
+            fetch("/api/Vouchers/apply", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ voucherCode: code, orderTotal: baseTotal })
+            })
+            .then(res => {
+                if (!res.ok) return res.json().then(err => { throw new Error(err.message); });
+                return res.json();
+            })
+            .then(data => {
+                document.getElementById("voucherMessage").textContent = "Mã hợp lệ!";
+                selectedVoucherDiscount = data.discountAmount;
+                document.getElementById("appliedVoucherId").value = data.voucherId;
+                updateFinalAmount();
+            })
+            .catch(err => {
+                selectedVoucherDiscount = 0;
+                document.getElementById("discountAmount").textContent = "0";
+                document.getElementById("voucherMessage").textContent = "";
+                document.getElementById("voucherDiscount").textContent = "";
+                document.getElementById("appliedVoucherId").value = "";
+                alert("Không áp dụng được mã: " + err.message);
+                updateFinalAmount();
+            });
+        }
+
+        function updateFinalAmount() {
+            const baseTotal = parseInt(document.getElementById("baseTotal").value);
+            const final = baseTotal + selectedShippingCost - selectedVoucherDiscount;
+            document.getElementById("finalAmount").textContent = final.toLocaleString('vi-VN') + "đ";
+            document.getElementById("discountAmount").textContent = selectedVoucherDiscount.toLocaleString('vi-VN') + "đ";
+            document.getElementById("shippingFee").textContent = selectedShippingCost.toLocaleString('vi-VN') + "đ";
+        }
+    </script>
+}

@@ -1,0 +1,85 @@
+﻿@{
+    ViewData["Title"] = "Đăng Ký";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h2 class="card-title text-center mb-4">Tạo Tài Khoản</h2>
+                    <div id="register-alert" class="alert alert-danger d-none" role="alert"></div>
+                    <form id="register-form">
+                        <div class="mb-3">
+                            <label for="fullName" class="form-label">Họ và tên</label>
+                            <input type="text" class="form-control" id="fullName">
+                        </div>
+                        <div class="mb-3">
+                            <label for="username" class="form-label">Tên đăng nhập</label>
+                            <input type="text" class="form-control" id="username" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="email" class="form-label">Email</label>
+                            <input type="email" class="form-control" id="email" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="phone" class="form-label">Số điện thoại</label>
+                            <input type="tel" class="form-control" id="phone">
+                        </div>
+                        <div class="mb-3">
+                            <label for="password" class="form-label">Mật khẩu</label>
+                            <input type="password" class="form-control" id="password" required>
+                        </div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary">Đăng ký</button>
+                        </div>
+                    </form>
+                    <div class="text-center mt-3">
+                        <p class="mb-0">Đã có tài khoản? <a asp-controller="Account" asp-action="Login">Đăng nhập</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script>
+        document.getElementById('register-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const alertDiv = document.getElementById('register-alert');
+            alertDiv.classList.add('d-none');
+
+            const registerData = {
+                userName: document.getElementById('username').value,
+                email: document.getElementById('email').value,
+                password: document.getElementById('password').value,
+                fullName: document.getElementById('fullName').value,
+                phone: document.getElementById('phone').value
+            };
+
+            fetch('/api/auth/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(registerData)
+            })
+            .then(async response => {
+                 if (response.ok) {
+                    return response.json();
+                } else {
+                    const errorText = await response.text();
+                    throw new Error(errorText || 'Đăng ký thất bại.');
+                }
+            })
+            .then(data => {
+                alert('Đăng ký thành công! Vui lòng đăng nhập.');
+                window.location.href = '/Account/Login';
+            })
+            .catch(error => {
+                alertDiv.innerText = `Lỗi: ${error.message}`;
+                alertDiv.classList.remove('d-none');
+            });
+        });
+    </script>
+}

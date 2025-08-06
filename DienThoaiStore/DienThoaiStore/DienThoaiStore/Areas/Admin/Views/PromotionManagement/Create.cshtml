@@ -1,0 +1,71 @@
+﻿@{
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="container-fluid mt-4">
+    <h2>Thêm chương trình khuyến mãi</h2>
+    <form onsubmit="createPromotion(event)">
+        <div class="mb-3">
+            <label class="form-label">Tên chương trình</label>
+            <input id="promoName" class="form-control" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Loại giảm giá</label>
+            <select id="discountType" class="form-control">
+                <option value="FixedAmount">Cố định</option>
+                <option value="Percentage">Phần trăm</option>
+            </select>
+
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Giá trị giảm</label>
+            <input id="discountValue" type="number" class="form-control" step="0.01" required>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Giá trị đơn hàng tối thiểu</label>
+            <input id="minOrderAmount" type="number" class="form-control" step="0.01">
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Ngày bắt đầu</label>
+            <input id="promoStart" type="date" class="form-control">
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Ngày kết thúc</label>
+            <input id="promoEnd" type="date" class="form-control">
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Mô tả</label>
+            <textarea id="promoDesc" class="form-control"></textarea>
+        </div>
+        <button type="submit" class="btn btn-success">Lưu</button>
+        <a href="/Admin/PromotionManagement" class="btn btn-secondary">Huỷ</a>
+    </form>
+</div>
+
+@section Scripts {
+    <script>
+        function createPromotion(event) {
+            event.preventDefault();
+            const payload = {
+                promotionName: document.getElementById("promoName").value,
+                discountType: document.getElementById("discountType").value,
+                discountValue: parseFloat(document.getElementById("discountValue").value),
+                minOrderAmount: parseFloat(document.getElementById("minOrderAmount").value) || null,
+                startDate: document.getElementById("promoStart").value,
+                endDate: document.getElementById("promoEnd").value,
+                description: document.getElementById("promoDesc").value,
+                statusPromotion: true
+            };
+
+            fetch("/api/promotions", {
+                method: "POST",
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => {
+                if (res.ok) window.location.href = "/Admin/PromotionManagement";
+                else res.text().then(txt => alert("Lỗi: " + txt));
+            });
+        }
+    </script>
+}

@@ -1,0 +1,79 @@
+﻿<!-- File: Areas/Admin/Views/UserManagement/Edit.cshtml -->
+@{
+    ViewData["Title"] = "Chỉnh sửa Người dùng";
+}
+<h1>Chỉnh sửa thông tin người dùng</h1>
+<div class="card" style="max-width: 600px;">
+    <div class="card-body">
+        <form id="edit-user-form">
+            <div class="mb-3">
+                <label class="form-label">Tên đăng nhập</label>
+                <input type="text" id="userName" class="form-control" readonly>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Họ và Tên</label>
+                <input type="text" id="fullName" class="form-control">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Email</label>
+                <input type="email" id="email" class="form-control">
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Vai trò</label>
+                <select id="roleId" class="form-select" asp-items="ViewBag.Roles"></select>
+            </div>
+            <button type="submit" class="btn btn-primary">Lưu thay đổi</button>
+            <a asp-action="Index" class="btn btn-secondary">Quay lại</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const userId = @ViewBag.UserId;
+        const token = localStorage.getItem('jwtToken');
+        const form = document.getElementById('edit-user-form');
+
+        // Load dữ liệu cũ
+        document.addEventListener('DOMContentLoaded', async () => {
+            const response = await fetch(`/api/Users/${userId}`, { headers: { 'Authorization': 'Bearer ' + token }});
+            const user = await response.json();
+
+            document.getElementById('userName').value = user.userName;
+            document.getElementById('fullName').value = user.fullName;
+            document.getElementById('email').value = user.email;
+            // Cần tìm RoleID tương ứng với RoleName để set cho dropdown
+            const roleSelect = document.getElementById('roleId');
+            for (let i = 0; i < roleSelect.options.length; i++) {
+                if (roleSelect.options[i].text === user.roleName) {
+                    roleSelect.selectedIndex = i;
+                    break;
+                }
+            }
+        });
+
+        // Xử lý submit
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                fullName: document.getElementById('fullName').value,
+                email: document.getElementById('email').value,
+                roleID: parseInt(document.getElementById('roleId').value)
+                // Các trường khác như Phone, Address có thể thêm vào đây
+            };
+
+            const response = await fetch(`/api/Users/${userId}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify(data)
+            });
+
+            if (response.ok) {
+                alert('Cập nhật thành công!');
+                window.location.href = '/Admin/UserManagement/Index';
+            } else {
+                alert('Cập nhật thất bại.');
+            }
+        });
+    </script>
+}

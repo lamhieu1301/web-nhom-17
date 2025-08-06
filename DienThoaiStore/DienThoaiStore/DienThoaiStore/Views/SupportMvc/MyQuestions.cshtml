@@ -1,0 +1,92 @@
+﻿@model List<DienThoaiStore.Models.SupportQuestion>
+<style>
+    h3 {
+        color: #2c3e50;
+        margin: 25px 0 15px;
+    }
+
+    .table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 20px;
+    }
+
+        .table thead th {
+            background-color: #3498db;
+            color: white;
+            padding: 12px;
+            text-align: left;
+        }
+
+        .table tbody td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .table tbody tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+
+        .table tbody tr:hover {
+            background-color: #e9f7fe;
+        }
+
+    /* Responsive design */
+    @@media (max-width: 768px) {
+        .table thead
+
+    {
+        display: none;
+    }
+
+    .table, .table tbody, .table tr, .table td {
+        display: block;
+        width: 100%;
+    }
+
+        .table tr {
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .table td {
+            text-align: right;
+            padding-left: 50%;
+            position: relative;
+        }
+
+            .table td::before {
+                content: attr(data-label);
+                position: absolute;
+                left: 12px;
+                width: calc(50% - 12px);
+                padding-right: 10px;
+                font-weight: bold;
+                text-align: left;
+            }
+
+    }</style>
+<h3>Câu hỏi và trả lời của bạn</h3>
+
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>Câu hỏi</th>
+            <th>Trả lời</th>
+            <th>Ngày gửi</th>
+            <th>Ngày trả lời</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var q in Model)
+        {
+            <tr>
+                <td>@q.Content</td>
+                <td>@(string.IsNullOrEmpty(q.Answer) ? "Chưa trả lời" : q.Answer)</td>
+                <td>@q.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                <td>@(q.AnsweredAt.HasValue? q.AnsweredAt.Value.ToString("dd/MM/yyyy HH:mm") : "-")</td>
+            </tr>
+        }
+    </tbody>
+</table>

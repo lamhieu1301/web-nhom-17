@@ -1,0 +1,157 @@
+﻿@{
+    ViewData["Title"] = "Chi tiết đơn hàng";
+    Layout = "~/Areas/Admin/Views/Shared/_AdminLayout.cshtml";
+}
+<style>
+     h2 {
+         color: #2c3e50;
+         margin-bottom: 20px;
+         font-weight: 600;
+         border-bottom: 2px solid #3498db;
+         padding-bottom: 10px;
+     }
+
+     #order-info {
+         background-color: #fff;
+         border-radius: 8px;
+         box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+         padding: 25px;
+         margin-bottom: 30px;
+     }
+
+         #order-info p {
+             font-size: 16px;
+             line-height: 1.6;
+             margin-bottom: 12px;
+             color: #34495e;
+         }
+
+             #order-info p strong {
+                 color: #2c3e50;
+                 font-weight: 600;
+                 min-width: 120px;
+                 display: inline-block;
+             }
+
+         #order-info h5 {
+             color: #2c3e50;
+             margin-top: 25px;
+             margin-bottom: 15px;
+             font-weight: 600;
+         }
+
+         #order-info ul {
+             list-style-type: none;
+             padding-left: 0;
+             border: 1px solid #eee;
+             border-radius: 5px;
+             padding: 15px;
+         }
+
+             #order-info ul li {
+                 padding: 8px 15px;
+                 border-bottom: 1px dashed #ecf0f1;
+                 color: #7f8c8d;
+             }
+
+                 #order-info ul li:last-child {
+                     border-bottom: none;
+                 }
+
+     .form-select {
+         border: 1px solid #bdc3c7;
+         border-radius: 4px;
+         padding: 5px 10px;
+         box-shadow: none;
+         transition: all 0.3s;
+     }
+
+         .form-select:focus {
+             border-color: #3498db;
+             box-shadow: 0 0 0 0.25rem rgba(52, 152, 219, 0.25);
+         }
+
+     .btn-success {
+         background-color: #2ecc71;
+         border-color: #2ecc71;
+         transition: all 0.3s;
+     }
+
+         .btn-success:hover {
+             background-color: #27ae60;
+             border-color: #27ae60;
+             transform: translateY(-1px);
+         }
+
+     /* Responsive */
+     @@media (max-width: 768px) {
+         #order-info p strong
+
+     {
+         display: block;
+         margin-bottom: 5px;
+     }
+
+     #order-info {
+         padding: 15px;
+     }
+
+     }
+</style>
+
+<h2>Chi tiết đơn hàng</h2>
+<div id="order-info"></div>
+
+@section Scripts {
+    <script>
+        const id = @ViewBag.OrderId;
+        const infoDiv = document.getElementById('order-info');
+
+        async function loadDetails() {
+            const res = await fetch(`/api/orders/${id}`);
+            const data = await res.json();
+
+            let html = `
+                <p><strong>Mã đơn:</strong> ${data.orderID}</p>
+                <p><strong>Ngày đặt:</strong> ${new Date(data.orderDate).toLocaleString()}</p>
+                <p><strong>Khách hàng:</strong> ${data.userName}</p>
+                <p><strong>SĐT:</strong> ${data.shippingPhone}</p>
+                <p><strong>Địa chỉ:</strong> ${data.shippingAddress}</p>
+                <p><strong>Giao hàng:</strong> ${data.deliveryMethod}</p>
+                <p><strong>Thanh toán:</strong> ${data.paymentMethod}</p>
+                <p><strong>Trạng thái:</strong>
+                    <select id="status-select" class="form-select w-auto d-inline-block">
+                        ${["Đang xử lý", "Đang giao", "Đã giao", "Đã hủy"].map(s =>
+                            `<option value="${s}" ${s === data.statusOrder ? "selected" : ""}>${s}</option>`
+                        ).join("")}
+                    </select>
+                    <button class="btn btn-sm btn-success ms-2" onclick="updateStatus()">Cập nhật</button>
+                </p>
+                <h5>Sản phẩm:</h5>
+                <ul>`;
+            data.orderItems.forEach(i => {
+                html += `<li>${i.productName} (${i.variantInfo}) - SL: ${i.quantity}, Giá: ${i.unitPrice.toLocaleString('vi-VN')}đ</li>`;
+            });
+            html += `</ul><p><strong>Tổng tiền:</strong> ${data.totalAmount.toLocaleString('vi-VN')}đ</p>`;
+
+            infoDiv.innerHTML = html;
+        }
+
+        async function updateStatus() {
+            const status = document.getElementById('status-select').value;
+            const res = await fetch(`/api/orders/${id}/status`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(status)
+            });
+            if (res.ok) {
+                alert("Cập nhật thành công!");
+                loadDetails();
+            } else {
+                alert("Cập nhật thất bại!");
+            }
+        }
+
+        loadDetails();
+    </script>
+}
